@@ -184,7 +184,7 @@ public class OpenApiContractTest {
 				.body("components.schemas.ProductAssessmentOutcome.properties.alternatives.items.'$ref'",
 						equalTo("#/components/schemas/AlternativeForProduct"))
 				.body("components.schemas.AlternativeForProduct.properties.keySet()",
-						equalTo(Set.of("archetype", "substitutability", "overallScore", "product")))
+						equalTo(Set.of("archetype", "substitutability", "overallScore", "product", "feedbackKey")))
 				.body("components.schemas.AlternativeForProduct.properties.archetype.'$ref'",
 						equalTo("#/components/schemas/RecommendedArchetype"))
 				.body("components.schemas.RecommendedArchetype.properties.id.'$ref'",
@@ -210,6 +210,18 @@ public class OpenApiContractTest {
 	}
 
 	/**
+	 * An Alternative with a product carries the Feedback Key that the retailer sends back with the user's vote on it, an
+	 * opaque string. The key joined the contract in its version 0.5.0.
+	 */
+	@Test
+	void describesTheFeedbackKeyOfAnAlternative() {
+		var document = openApiDocument();
+
+		assertEquals("0.5.0", document.getString("info.version"));
+		assertEquals("string", at(schemas(document), "AlternativeForProduct", "properties", "feedbackKey", "type"));
+	}
+
+	/**
 	 * A basket is assessed by the keys of its products and the language of the Basket Match's label, the Catalogue
 	 * coming from the token. The outcome says whether there was anything to assess, and judges the basket as a whole: no
 	 * product is answered on its own. This shape is the contract's version 0.4.0.
@@ -218,8 +230,6 @@ public class OpenApiContractTest {
 	void documentsTheBasketAssessment() {
 		var document = openApiDocument();
 		var assess = operation(document, "post", "/api/howibuy/v1/assessment/basket");
-
-		assertEquals("0.4.0", document.getString("info.version"));
 
 		assertEquals("#/components/schemas/BasketAssessmentRequest",
 				at(assess, "requestBody", "content", "application/json", "schema", "$ref"),

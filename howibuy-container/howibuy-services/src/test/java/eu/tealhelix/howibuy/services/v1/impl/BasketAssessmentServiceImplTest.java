@@ -70,6 +70,7 @@ import eu.tealhelix.howibuy.v1.types.IdentificationFailureReason;
 import eu.tealhelix.howibuy.v1.types.ScoredSustainabilityDimension;
 import eu.tealhelix.howibuy.v1.types.StreakEffect;
 import eu.tealhelix.howibuy.v1.types.WeightProfile;
+import eu.tealhelix.howibuy.v1.types.impl.RetailerProductIdImpl;
 import io.smallrye.mutiny.Uni;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -638,8 +639,11 @@ class BasketAssessmentServiceImplTest {
 		return ImmutableXpAndStreak.builder().xpTotal(xpTotal).streak(streak).build();
 	}
 
+	/**
+	 * Which Retailer Product it is does not matter to a basket, only its archetype.
+	 */
 	private static ProductIdentification identified(ArchetypeProductId archetypeProductId) {
-		return new ProductIdentification.Identified(archetypeProductId, null);
+		return new ProductIdentification.Identified(new RetailerProductIdImpl("00000000-0000-0000-0000-0000000000fb"), archetypeProductId, null);
 	}
 
 	private static ProductIdentification notIdentified(IdentificationFailureReason reason) {

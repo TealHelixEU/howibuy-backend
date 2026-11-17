@@ -53,7 +53,8 @@ final class Pipeline implements AutoCloseable {
 	 * Start the pipeline, and wait until both services are ready. {@link #close()} stops what it started, also when it
 	 * fails to start.
 	 *
-	 * @param howiBuyConfig System properties of HowiBuy, besides those that connect it to the database and the IDM
+	 * @param howiBuyConfig System properties of HowiBuy, besides those that connect it to the database and the IDM and
+	 *                      the secret it signs the Feedback Keys with
 	 */
 	void start(Map<String, String> howiBuyConfig) throws IOException, InterruptedException {
 		network = Network.newNetwork();
@@ -88,7 +89,8 @@ final class Pipeline implements AutoCloseable {
 				"quarkus.datasource.password", "th_howibuy",
 				"quarkus.liquibase.contexts", "dev,appdata",
 				"config.jwk.url", realmUrl + "/protocol/openid-connect/certs",
-				"config.jwt.expectedIssuer", realmUrl
+				"config.jwt.expectedIssuer", realmUrl,
+				"config.feedback.keySecret", "dVdSp6I-WT-gnaSVwIMJqVpo-ZCSmk5TQLc2IPPF3pE"
 		));
 		howiBuy = DeployableProcess.start("howibuy", name + "-howibuy", config);
 		ingestion.awaitReady(ingestionUrl + "/api/catalogue/v1/version");

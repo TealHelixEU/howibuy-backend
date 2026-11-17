@@ -68,6 +68,12 @@ components:
           description: >-
             The product of the user's Catalogue that stands for the recommended archetype: the cheapest one actively
             listed in it.
+        feedbackKey:
+          description: >-
+            An opaque key, issued for this alternative to this user in this Catalogue, which the retailer sends back
+            with the user's vote on whether the alternative is useful. It names what was offered and when, and is
+            accepted for a limited time after the assessment. Every assessment issues new keys, also for an alternative
+            offered before. Carried when the alternative has a product.
 
     RecommendedArchetype:
       description: The archetype product an alternative puts forward, and the SAFAD taxonomy path it sits in.

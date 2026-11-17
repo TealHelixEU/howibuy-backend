@@ -1,27 +1,31 @@
 package eu.tealhelix.howibuy.services.v1.impl;
 
 import static java.util.stream.Collectors.toSet;
-
 import static eu.tealhelix.common.utils.UniComprehensions.forc;
+import static eu.tealhelix.common.utils.UniComprehensions.forcm;
 import static eu.tealhelix.howibuy.v1.types.ProductAssessmentOutcomeType.FAILURE_OTHER;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import eu.tealhelix.catalogue.v1.types.CatalogueId;
 import eu.tealhelix.catalogue.v1.types.ProductKey;
 import eu.tealhelix.common.services.authz.TealHelixAuthorization;
+import eu.tealhelix.common.services.generic.DateTimeService;
+import eu.tealhelix.common.types.Nullable;
 import eu.tealhelix.common.types.validation.RequiredInputMissingException;
 import eu.tealhelix.common.v1.model.User;
 import eu.tealhelix.common.v1.types.UserId;
+import eu.tealhelix.howibuy.services.model.ImmutableAlternativeOffer;
 import eu.tealhelix.howibuy.services.v1.ProductAssessmentService;
 import eu.tealhelix.howibuy.v1.model.AlternativeForProduct;
 import eu.tealhelix.howibuy.v1.model.ImmutableAlternativeForProduct;
 import eu.tealhelix.howibuy.v1.model.ImmutableProductAssessmentOutcome;
-import eu.tealhelix.howibuy.v1.model.ListedProduct;
 import eu.tealhelix.howibuy.v1.model.ProductAssessmentOutcome;
 import eu.tealhelix.howibuy.v1.types.ArchetypeProductId;
 import eu.tealhelix.howibuy.v1.types.WeightProfile;
@@ -39,6 +43,8 @@ public class ProductAssessmentServiceImpl implements ProductAssessmentService {
 	private final SingleProductAssessor singleProductAssessor;
 	private final PersonalWeightsProvider personalWeightsProvider;
 	private final CatalogueAssortmentService catalogueAssortmentService;
+	private final FeedbackKeyService feedbackKeyService;
+	private final DateTimeService dateTimeService;
 
 	@Inject
 	public ProductAssessmentServiceImpl(
@@ -46,13 +52,17 @@ public class ProductAssessmentServiceImpl implements ProductAssessmentService {
 			ReferenceProductIdentifier referenceProductIdentifier,
 			SingleProductAssessor singleProductAssessor,
 			PersonalWeightsProvider personalWeightsProvider,
-			CatalogueAssortmentService catalogueAssortmentService
+			CatalogueAssortmentService catalogueAssortmentService,
+			FeedbackKeyService feedbackKeyService,
+			DateTimeService dateTimeService
 	) {
 		this.authorization = authorization;
 		this.referenceProductIdentifier = referenceProductIdentifier;
 		this.singleProductAssessor = singleProductAssessor;
 		this.personalWeightsProvider = personalWeightsProvider;
 		this.catalogueAssortmentService = catalogueAssortmentService;
+		this.feedbackKeyService = feedbackKeyService;
+		this.dateTimeService = dateTimeService;
 	}
 
 	@Override
@@ -61,13 +71,14 @@ public class ProductAssessmentServiceImpl implements ProductAssessmentService {
 		RequiredInputMissingException.throwIfRequiredInputMissing("language", language);
 		RequiredInputMissingException.throwIfRequiredInputMissing("productKey", productKey);
 		LOG.info("Assess single product, user: {}, catalogue: {}, language: {}, key: {}", user.getId().asString(), catalogueId.asString(), language, productKey.asString());
-		return forc(
-				personalWeightsProvider.forUser(user).map(WeightProfileAndAttemptId::profile),
+		return forcm(
+				personalWeightsProvider.forUser(user),
 				_ -> referenceProductIdentifier.identify(catalogueId, Set.of(productKey)),
 				(_, _) -> catalogueAssortmentService.stockedArchetypes(catalogueId),
-				(personalProfile, identifications, stocked) -> singleProductAssessor.assessOne(user.getId(), productKey, identifications.get(productKey), personalProfile, stocked),
-				(_, _, _, outcome) -> withListedProducts(catalogueId, language, List.of(outcome)))
-				.map(List::getFirst);
+				(weights, identifications, stocked) -> singleProductAssessor.assessOne(user.getId(), productKey, identifications.get(productKey), weights.profile(), stocked),
+				(weights, identifications, _, outcome) -> withListedProducts(assessment(user, catalogueId, weights, identifications), language, List.of(outcome)),
+				(_, _, _, _, products) -> products.getFirst()
+		);
 	}
 
 	@Override
@@ -90,11 +101,11 @@ public class ProductAssessmentServiceImpl implements ProductAssessmentService {
 		LOG.info("Assess (batch) products, user: {}, catalogue: {}, language: {}, keys: {}", user.getId().asString(), catalogueId.asString(), language,
 				productKeys.stream().map(ProductKey::asString).toList());
 		return forc(
-				personalWeightsProvider.forUser(user).map(WeightProfileAndAttemptId::profile),
+				personalWeightsProvider.forUser(user),
 				_ -> referenceProductIdentifier.identify(catalogueId, Set.copyOf(productKeys)),
 				(_, _) -> catalogueAssortmentService.stockedArchetypes(catalogueId),
-				(personalProfile, identifications, stocked) -> assessProducts(user.getId(), productKeys, identifications, personalProfile, stocked),
-				(_, _, _, outcomes) -> withListedProducts(catalogueId, language, outcomes));
+				(weights, identifications, stocked) -> assessProducts(user.getId(), productKeys, identifications, weights.profile(), stocked),
+				(weights, identifications, _, outcomes) -> withListedProducts(assessment(user, catalogueId, weights, identifications), language, outcomes));
 	}
 
 	private Uni<List<ProductAssessmentOutcome>> assessProducts(
@@ -119,24 +130,68 @@ public class ProductAssessmentServiceImpl implements ProductAssessmentService {
 	}
 
 	/**
-	 * Names the product of the Catalogue that stands for the archetype of each Alternative, reading those of all the
-	 * outcomes at once.
+	 * An assessment as its Feedback Keys name it, taking its time now: one time for all the products of a batch.
 	 */
-	private Uni<List<ProductAssessmentOutcome>> withListedProducts(CatalogueId catalogueId, String language, List<ProductAssessmentOutcome> outcomes) {
+	private Assessment assessment(User user, CatalogueId catalogueId, WeightProfileAndAttemptId weights, Map<ProductKey, ProductIdentification> identifications) {
+		var assessedAt = Instant.ofEpochSecond(dateTimeService.currentTimeMillis() / 1000);
+		return new Assessment(user.getId(), catalogueId, weights.compassAttemptId(), assessedAt, identifications);
+	}
+
+	/**
+	 * Names the product of the Catalogue that stands for the archetype of each Alternative, reading those of all the
+	 * outcomes at once, and gives each Alternative that has a product the Feedback Key of its offer.
+	 */
+	private Uni<List<ProductAssessmentOutcome>> withListedProducts(Assessment assessment, String language, List<ProductAssessmentOutcome> outcomes) {
 		Set<ArchetypeProductId> alternativeArchetypeIds = outcomes.stream()
 				.flatMap(outcome -> outcome.getAlternatives().stream())
 				.map(alternative -> alternative.getArchetype().getId())
 				.collect(toSet());
-		return catalogueAssortmentService.listedProducts(catalogueId, alternativeArchetypeIds, language)
+		return catalogueAssortmentService.listedProducts(assessment.catalogueId(), alternativeArchetypeIds, language)
 				.map(products -> outcomes.stream()
 						.<ProductAssessmentOutcome>map(outcome -> ImmutableProductAssessmentOutcome.copyOf(outcome)
 								.withAlternatives(outcome.getAlternatives().stream()
-										.map(alternative -> withListedProduct(alternative, products))
+										.map(alternative -> withListedProduct(assessment, outcome, alternative, products.get(alternative.getArchetype().getId())))
 										.toList()))
 						.toList());
 	}
 
-	private static AlternativeForProduct withListedProduct(AlternativeForProduct alternative, Map<ArchetypeProductId, ListedProduct> products) {
-		return ImmutableAlternativeForProduct.copyOf(alternative).withProduct(products.get(alternative.getArchetype().getId()));
+	private AlternativeForProduct withListedProduct(
+			Assessment assessment,
+			ProductAssessmentOutcome outcome,
+			AlternativeForProduct alternative,
+			@Nullable ListedProductAndId listed
+	) {
+		if (listed == null) return alternative;
+
+		// only an identified product has Alternatives
+		var identified = (ProductIdentification.Identified) assessment.identifications().get(outcome.getProductKey());
+		var offer = ImmutableAlternativeOffer.builder()
+				.scannedProductId(identified.retailerProductId())
+				.referenceProductId(identified.archetypeProductId())
+				.alternativeArchetypeId(alternative.getArchetype().getId())
+				.alternativeProductId(listed.retailerProductId())
+				.compassAttemptId(assessment.compassAttemptId())
+				.assessedAt(assessment.assessedAt())
+				.substitutability(alternative.getSubstitutability())
+				.referenceOverallScore(outcome.getReferenceOverallScore())
+				.alternativeOverallScore(alternative.getOverallScore())
+				.build();
+		return ImmutableAlternativeForProduct.copyOf(alternative)
+				.withProduct(listed.product())
+				.withFeedbackKey(feedbackKeyService.issue(assessment.userId(), assessment.catalogueId(), offer));
+	}
+
+	/**
+	 * Who an assessment is made for, in which Catalogue, with the Weighting Profile of which compass attempt, when, and
+	 * how its products were identified: what the Feedback Keys of its Alternatives name besides the Alternatives
+	 * themselves.
+	 */
+	private record Assessment(
+			UserId userId,
+			CatalogueId catalogueId,
+			@Nullable UUID compassAttemptId,
+			Instant assessedAt,
+			Map<ProductKey, ProductIdentification> identifications
+	) {
 	}
 }

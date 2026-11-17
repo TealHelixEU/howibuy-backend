@@ -32,4 +32,11 @@ public interface AlternativeForProduct {
 	 */
 	@Nullable
 	ListedProduct getProduct();
+
+	/**
+	 * The Feedback Key the retailer sends back with the user's vote on the Alternative, set when the Alternative has a
+	 * product.
+	 */
+	@Nullable
+	String getFeedbackKey();
 }

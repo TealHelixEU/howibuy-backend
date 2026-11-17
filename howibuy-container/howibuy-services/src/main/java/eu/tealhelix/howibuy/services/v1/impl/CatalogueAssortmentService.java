@@ -16,7 +16,6 @@ import eu.tealhelix.howibuy.dao.ClassificationDao;
 import eu.tealhelix.howibuy.services.model.ArchetypeListing;
 import eu.tealhelix.howibuy.services.v1.alternatives.AlternativeProductSelector;
 import eu.tealhelix.howibuy.v1.model.ImmutableListedProduct;
-import eu.tealhelix.howibuy.v1.model.ListedProduct;
 import eu.tealhelix.howibuy.v1.types.ArchetypeProductId;
 import io.smallrye.mutiny.Uni;
 
@@ -56,24 +55,24 @@ public class CatalogueAssortmentService {
 	 * @param archetypeIds The recommended archetypes
 	 * @param language     The language the user asked to be answered in
 	 * @return The product of the Catalogue that {@link AlternativeProductSelector} picks to stand for each archetype,
-	 *         among those with an active Listing; an archetype with none has no product
+	 *         among those with an active Listing, with its id; an archetype with none has no product
 	 */
-	public Uni<Map<ArchetypeProductId, ListedProduct>> listedProducts(CatalogueId catalogueId, Set<ArchetypeProductId> archetypeIds, String language) {
+	public Uni<Map<ArchetypeProductId, ListedProductAndId>> listedProducts(CatalogueId catalogueId, Set<ArchetypeProductId> archetypeIds, String language) {
 		return persistenceContextFactory.withoutTransaction(em -> classificationDao.findListingsOfArchetypes(em, catalogueId, archetypeIds, language))
 				.map(listings -> listings.stream().collect(groupingBy(
 						ArchetypeListing::getArchetypeProductId,
 						collectingAndThen(toList(), listingsOfArchetype -> toListedProduct(alternativeProductSelector.select(listingsOfArchetype), language)))));
 	}
 
-	private static ListedProduct toListedProduct(ArchetypeListing listing, String language) {
+	private static ListedProductAndId toListedProduct(ArchetypeListing listing, String language) {
 		var nameLanguage = listing.getNames().containsKey(language) ? language : listing.getPrimaryLanguage();
-		return ImmutableListedProduct.builder()
+		return new ListedProductAndId(listing.getId(), ImmutableListedProduct.builder()
 				.productKey(listing.getProductKey())
 				.name(listing.getNames().get(nameLanguage))
 				.language(nameLanguage)
 				.price(withoutTrailingZeros(listing.getPrice()))
 				.currency(listing.getCurrency())
-				.build();
+				.build());
 	}
 
 	/**

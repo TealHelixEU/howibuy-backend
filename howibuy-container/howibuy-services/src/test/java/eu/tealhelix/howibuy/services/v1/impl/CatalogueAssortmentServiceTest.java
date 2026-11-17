@@ -20,7 +20,6 @@ import eu.tealhelix.howibuy.dao.ClassificationDao;
 import eu.tealhelix.howibuy.services.model.ArchetypeListing;
 import eu.tealhelix.howibuy.services.model.ImmutableArchetypeListing;
 import eu.tealhelix.howibuy.services.v1.alternatives.impl.AlternativeProductSelectorImpl;
-import eu.tealhelix.howibuy.v1.model.ListedProduct;
 import eu.tealhelix.howibuy.v1.types.ArchetypeProductId;
 import eu.tealhelix.howibuy.v1.types.impl.ArchetypeProductIdImpl;
 import eu.tealhelix.howibuy.v1.types.impl.RetailerProductIdImpl;
@@ -68,15 +67,30 @@ class CatalogueAssortmentServiceTest {
 		var products = listedProducts("el");
 
 		assertEquals(Set.of(YOGHURT, KEFIR), products.keySet());
-		assertEquals("key-33333333-3333-3333-3333-333333333333", products.get(YOGHURT).getProductKey().asString(), "the cheaper yoghurt");
-		assertEquals("key-44444444-4444-4444-4444-444444444444", products.get(KEFIR).getProductKey().asString(), "the cheaper kefir");
+		assertEquals("key-33333333-3333-3333-3333-333333333333", products.get(YOGHURT).product().getProductKey().asString(), "the cheaper yoghurt");
+		assertEquals("key-44444444-4444-4444-4444-444444444444", products.get(KEFIR).product().getProductKey().asString(), "the cheaper kefir");
+	}
+
+	/**
+	 * The id stays beside the product, which the user is shown, so that the Alternative's Feedback Key can name it.
+	 */
+	@Test
+	void eachProductComesWithItsRetailerProductId() {
+		givenListings("el",
+				listing(KEFIR, "22222222-2222-2222-2222-222222222222", "3.10", Map.of("el", "Κεφίρ")),
+				listing(KEFIR, "44444444-4444-4444-4444-444444444444", "2.80", Map.of("el", "Κεφίρ οικονομικό")));
+
+		var product = listedProducts("el").get(KEFIR);
+
+		assertEquals(new RetailerProductIdImpl("44444444-4444-4444-4444-444444444444"), product.retailerProductId());
+		assertEquals("key-44444444-4444-4444-4444-444444444444", product.product().getProductKey().asString(), "the id of the product picked");
 	}
 
 	@Test
 	void theProductIsNamedInTheLanguageAskedForWhenItHasANameInIt() {
 		givenListings("en", listing(KEFIR, "11111111-1111-1111-1111-111111111111", "2.49", Map.of("el", "Κεφίρ", "en", "Kefir")));
 
-		var product = listedProducts("en").get(KEFIR);
+		var product = listedProducts("en").get(KEFIR).product();
 
 		assertEquals("Kefir", product.getName());
 		assertEquals("en", product.getLanguage());
@@ -86,7 +100,7 @@ class CatalogueAssortmentServiceTest {
 	void theProductIsNamedInTheCataloguesPrimaryLanguageWhenItHasNoNameInTheLanguageAskedFor() {
 		givenListings("en", listing(KEFIR, "11111111-1111-1111-1111-111111111111", "2.49", Map.of("el", "Κεφίρ")));
 
-		var product = listedProducts("en").get(KEFIR);
+		var product = listedProducts("en").get(KEFIR).product();
 
 		assertEquals("Κεφίρ", product.getName());
 		assertEquals("el", product.getLanguage(), "the language the name is actually in");
@@ -96,7 +110,7 @@ class CatalogueAssortmentServiceTest {
 	void thePriceAndCurrencyAreThoseOfTheListing() {
 		givenListings("el", listing(KEFIR, "11111111-1111-1111-1111-111111111111", "2.4900", Map.of("el", "Κεφίρ")));
 
-		var product = listedProducts("el").get(KEFIR);
+		var product = listedProducts("el").get(KEFIR).product();
 
 		assertEquals("2.49", product.getPrice().toPlainString(), "without trailing zeros");
 		assertEquals(Currency.getInstance("EUR"), product.getCurrency());
@@ -106,7 +120,7 @@ class CatalogueAssortmentServiceTest {
 	void aRoundPriceIsAWholeNumberRatherThanAPowerOfTen() {
 		givenListings("el", listing(KEFIR, "11111111-1111-1111-1111-111111111111", "10.0000", Map.of("el", "Κεφίρ")));
 
-		var price = listedProducts("el").get(KEFIR).getPrice();
+		var price = listedProducts("el").get(KEFIR).product().getPrice();
 
 		assertEquals("10", price.toString(), "not 1E+1, which is how a number with its trailing zeros stripped prints");
 	}
@@ -116,7 +130,7 @@ class CatalogueAssortmentServiceTest {
 				.thenReturn(Uni.createFrom().item(List.of(listings)));
 	}
 
-	private Map<ArchetypeProductId, ListedProduct> listedProducts(String language) {
+	private Map<ArchetypeProductId, ListedProductAndId> listedProducts(String language) {
 		return sut.listedProducts(CATALOGUE, Set.of(YOGHURT, KEFIR), language).await().atMost(WAIT);
 	}
 

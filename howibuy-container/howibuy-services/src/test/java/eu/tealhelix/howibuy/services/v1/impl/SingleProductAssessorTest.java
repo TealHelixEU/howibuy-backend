@@ -76,7 +76,7 @@ public class SingleProductAssessorTest {
 	private static final IdentificationDiagnostics NEVER_CLASSIFIED = ImmutableIdentificationDiagnostics.builder()
 			.retailerProductId(new RetailerProductIdImpl("6a3e1f0c-2b4d-4e8a-9c71-5d2f8b0a3e14"))
 			.build();
-	private static final ProductIdentification IDENTIFIED = new ProductIdentification.Identified(PICKED_ARCHETYPE, CLASSIFIED);
+	private static final ProductIdentification IDENTIFIED = new ProductIdentification.Identified(CLASSIFIED.getRetailerProductId(), PICKED_ARCHETYPE, CLASSIFIED);
 
 	@Produces
 	@Mock

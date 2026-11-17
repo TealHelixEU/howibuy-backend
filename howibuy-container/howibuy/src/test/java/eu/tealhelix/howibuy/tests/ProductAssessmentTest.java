@@ -37,6 +37,7 @@ import eu.tealhelix.howibuy.jaxrs.authentication.jwt.TokenHelper;
 import eu.tealhelix.howibuy.scoring.v1.ScientificWeights;
 import eu.tealhelix.howibuy.services.v1.ai.ProductAssessmentAiFacade;
 import eu.tealhelix.howibuy.services.v1.impl.ArchetypeCorpus;
+import eu.tealhelix.howibuy.services.v1.impl.FeedbackKeyService;
 import eu.tealhelix.howibuy.services.v1.impl.ScoredArchetypes;
 import eu.tealhelix.howibuy.v1.types.ArchetypeProductId;
 import eu.tealhelix.howibuy.v1.types.RecommendationType;
@@ -62,6 +63,10 @@ public class ProductAssessmentTest {
 	 * The JSON numbers are read back as floats.
 	 */
 	private static final double SCORE_TOLERANCE = 1e-6;
+	/**
+	 * A Feedback Key holds a score to 1/65535.
+	 */
+	private static final double KEY_SCORE_TOLERANCE = 1e-5;
 
 	private static final User SHOPPER = new UserImpl(new UserIdImpl("8b5e2a17-4c9d-4f3e-a1b6-7d0c3e9f2a55"), "shopper", null, false, true, Set.of());
 
@@ -78,6 +83,9 @@ public class ProductAssessmentTest {
 
 	@Inject
 	ArchetypeCorpus archetypeCorpus;
+
+	@Inject
+	FeedbackKeyService feedbackKeyService;
 
 	/**
 	 * An archetype of the seed data.
@@ -251,6 +259,31 @@ public class ProductAssessmentTest {
 		var outcome = response.jsonPath();
 		assertEquals(scientificOverallScoreOf(archetypes.reference()), outcome.getDouble("referenceOverallScore"), SCORE_TOLERANCE);
 		assertEquals(scientificOverallScoreOf(archetypes.better()), outcome.getDouble("alternatives[0].overallScore"), SCORE_TOLERANCE);
+	}
+
+	/**
+	 * The key opens, for the shopper and the Catalogue of the token, to the products and archetypes of the offer.
+	 */
+	@Test
+	void anAlternativeCarriesAFeedbackKeyThatNamesItsOffer() throws SQLException {
+		var archetypes = anArchetypeAndOneOfItsPool();
+		fixtures.applyProduct("yoghurt", 1, "h1", listing(CATALOGUE_GR, true));
+		fixtures.applyProduct("kefir", 2, "h2", listing(CATALOGUE_GR, true));
+		fixtures.classify("yoghurt", "h1", archetypes.reference().asString());
+		fixtures.classify("kefir", "h2", archetypes.better().asString());
+
+		var outcome = assessSingle("shopper", single("yoghurt", "el"), 200)
+				.body("alternatives.size()", equalTo(1))
+				.extract().jsonPath();
+
+		var offer = feedbackKeyService.open(SHOPPER.getId(), new CatalogueIdImpl(CATALOGUE_GR), outcome.getString("alternatives[0].feedbackKey")).offer();
+		assertEquals(fixtures.productId("yoghurt"), offer.getScannedProductId().asString());
+		assertEquals(archetypes.reference(), offer.getReferenceProductId());
+		assertEquals(archetypes.better(), offer.getAlternativeArchetypeId());
+		assertEquals(fixtures.productId("kefir"), offer.getAlternativeProductId().asString());
+		assertEquals(archetypes.substitutability(), offer.getSubstitutability());
+		assertEquals(scientificOverallScoreOf(archetypes.reference()), offer.getReferenceOverallScore(), KEY_SCORE_TOLERANCE);
+		assertEquals(scientificOverallScoreOf(archetypes.better()), offer.getAlternativeOverallScore(), KEY_SCORE_TOLERANCE);
 	}
 
 	@Test

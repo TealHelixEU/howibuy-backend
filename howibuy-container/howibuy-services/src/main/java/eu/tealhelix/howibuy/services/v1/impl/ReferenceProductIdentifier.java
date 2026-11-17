@@ -76,7 +76,7 @@ public class ReferenceProductIdentifier {
 		var archetypeProductId = classification.getArchetypeProductId();
 		if (archetypeProductId == null) return new ProductIdentification.NotIdentified(NO_MATCHING_ARCHETYPE, diagnostics.build());
 
-		return new ProductIdentification.Identified(archetypeProductId, diagnostics
+		return new ProductIdentification.Identified(product.getId(), archetypeProductId, diagnostics
 				.archetypeProductId(archetypeProductId)
 				.archetypeProductName(archetypes.nameOf(archetypeProductId).orElse(null))
 				.build());
