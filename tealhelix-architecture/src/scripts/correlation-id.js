@@ -4,7 +4,7 @@
 // > SVC_ACCESS_TOKEN=`./keycloak-auth-service.js -u the_client -p secret`
 // > IMPERSONATION_TOKEN=`./correlation-id.js -c ABCD --catalogue lime-fresh-gr -a $SVC_ACCESS_TOKEN`
 // You can then access the system on behalf of the user with the given correlation id, in the given Catalogue, e.g.:
-// > curl -iS -X GET -H "Authorization: Bearer $IMPERSONATION_TOKEN" -H "Accepts: text/html" http://localhost:8180/api/howibuy/v1/greeting
+// > curl -iS -X GET -H "Authorization: Bearer $IMPERSONATION_TOKEN" -H "Accept: application/json" "http://localhost:8180/api/howibuy/v1/dashboard?month=2026-11"
 //
 // This script requires only NodeJS (no external dependencies).
 

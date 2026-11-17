@@ -156,16 +156,36 @@ the client:
 ./keycloak-auth-service.sh -u lime_fresh -p GrZ4Vd8xWAthuLFOXe1tlYvAtXo8INv1
 ```
 
-**DON'T FORGET** to create the retailer user in the DB, using the actual UUID from the JWT:
+**DON'T FORGET** to create every Retailer in both databases, HowiBuy's and the Ingestion's. The `dev` Liquibase context
+seeds the test client and Rimi with the ids of this realm's service accounts; any other database or Retailer needs the
+rows by hand. The Retailer's id is the id of its service account, the `sub` of its token, not the id of the client:
 
 ```bash
 # to find the UUID run the following and keep the `sub` value
 ./keycloak-auth-service.sh -u lime_fresh -p GrZ4Vd8xWAthuLFOXe1tlYvAtXo8INv1 --decoded
 ```
 
+In HowiBuy's database, the Retailer and each of its Catalogues. `classification_language` is the language whose
+Classification Attempt wins when the attempts of a product disagree; `null` orders them by language code alone:
+
 ```sql
-INSERT INTO th_retailer (id, name) VALUES ('...uuid...', 'lime_fresh');
+INSERT INTO th_retailer (id, name, classification_language) VALUES ('...uuid...', 'Lime Fresh', 'el');
+INSERT INTO th_catalogue (id, retailer_id, country, primary_language) VALUES ('lime-fresh-gr', '...uuid...', 'GR', 'el');
 ```
+
+In the Ingestion's database (schema `th_catalogue`), the same Retailer and Catalogues. The Catalogue ids are identical
+in both databases, and are what the Retailer sends as `catalogueId`. `adapter` names the reader of the Retailer's Feeds,
+`jsonl` or `rimi`; another format needs an adapter of its own:
+
+```sql
+INSERT INTO in_retailer (id, name) VALUES ('...uuid...', 'Lime Fresh');
+INSERT INTO in_catalogue (id, retailer_id, country, primary_language, accepted_languages, adapter)
+    VALUES ('lime-fresh-gr', '...uuid...', 'GR', 'el', '{el,en}', 'jsonl');
+```
+
+Insert HowiBuy's rows before the Retailer's first Feed is synced. HowiBuy refuses the Product Changes of a Retailer or
+a Catalogue it does not know, and the Catalogue Sync stops at them, holding up the changes of every Retailer, until the
+rows are in and it runs again.
 
 ### Create the Rimi client
 

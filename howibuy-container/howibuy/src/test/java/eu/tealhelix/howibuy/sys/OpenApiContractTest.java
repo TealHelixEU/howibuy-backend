@@ -4,8 +4,6 @@ import static eu.tealhelix.common.web.CommonOpenApiConstants.BEARER_AUTH;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.hasItem;
-import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -72,22 +70,6 @@ public class OpenApiContractTest {
 				.body("components.schemas.CategoryId.properties", nullValue())
 				.body("components.schemas.QuestionId.type", equalTo("string"))
 				.body("components.schemas.QuestionId.properties", nullValue());
-	}
-
-	/**
-	 * The Qute {@code /greeting} sample endpoint produces {@code text/html}, not part of the JSON API, and drags the
-	 * entire Qute engine object graph into the document. It is excluded from the contract.
-	 */
-	@Test
-	void omitsTheQuteSampleEndpointAndItsSchemaNoise() {
-		given()
-				.accept("application/json")
-				.when().get("/api/howibuy/v1/openapi")
-				.then()
-				.statusCode(200)
-				.body("paths.keySet()", not(hasItem("/api/howibuy/v1/greeting")))
-				.body("components.schemas.TemplateInstance", nullValue())
-				.body("components.schemas.EngineImpl", nullValue());
 	}
 
 	/**

@@ -18,7 +18,7 @@ import org.slf4j.LoggerFactory;
  * <strong>Warning:</strong> the filter is declared with {@code nonBlocking = true} because it performs
  * Hibernate Reactive I/O (via {@link TokenHelper#processToken(String)}), which requires execution on a
  * Vert.x event-loop thread. Without this flag the filter would inherit the threading model of the target
- * resource method, and any blocking resource (e.g., one returning a Qute {@code TemplateInstance}) would
+ * resource method, and any blocking resource (e.g., one returning a plain type instead of a {@code Uni}) would
  * cause the reactive session to be opened from a worker thread and fail. For the {@code nonBlocking} setting
  * to take effect, this filter must run before any filter allowed to block; keep this in mind when
  * adding new filters or adjusting priorities.

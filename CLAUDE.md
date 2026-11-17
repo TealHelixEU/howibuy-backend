@@ -1,7 +1,7 @@
 # TealHelix — Claude project notes
 
 Multi-module Maven backend for TealHelix (sustainable-food labelling). Java 25, Quarkus, Hibernate Reactive on Postgres,
-RESTEasy Reactive, Qute, Keycloak for IDM, Liquibase for schema.
+RESTEasy Reactive, Keycloak for IDM, Liquibase for schema.
 
 For build/run/DB details, see [README.md](README.md) and [PORTS.md](PORTS.md). This file is for the things that aren't
 obvious from reading the code or the README.

@@ -2,7 +2,7 @@
 
 # Use this script to easily run the OpenID Connect code flow from bash. Example usage:
 # > ACCESS_TOKEN=`./keycloak-auth.sh -u bob@krusty-krab.com -p bob`
-# > curl -iS -X GET -H "Authorization: Bearer $ACCESS_TOKEN" -H "Accepts: text/html" http://localhost:8180/api/howibuy/v1/greeting
+# > curl -iS -X GET -H "Authorization: Bearer $ACCESS_TOKEN" -H "Accept: application/json" "http://localhost:8180/api/howibuy/v1/dashboard?month=2026-11"
 # Requires curl, sed, jq and openssl.
 # From https://medium.com/@rishabhsvats/understanding-authorization-code-flow-3946d746407
 

@@ -9,7 +9,9 @@ import jakarta.inject.Inject;
 
 import eu.tealhelix.common.test.quarkus.InjectKeycloak;
 import eu.tealhelix.common.test.quarkus.ServiceAccount;
+import eu.tealhelix.common.v1.types.UserId;
 import eu.tealhelix.howibuy.jaxrs.authentication.jwt.TokenAuthenticationConfigImpl;
+import eu.tealhelix.howibuy.jaxrs.authentication.jwt.TokenHelper;
 import eu.tealhelix.howibuy.services.v1.impl.HandoffServiceImpl;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.RestAssured;
@@ -47,6 +49,9 @@ public class HandoffWorkflowTest {
 	@Inject
 	@ConfigProperty(name = TokenAuthenticationConfigImpl.HANDOFF_SESSION_TIME_KEY)
 	int handoffSessionTimeInSeconds;
+
+	@Inject
+	TokenHelper tokenHelper;
 
 	@Test
 	void aRetailerIsHandedATicketForOneOfItsUsers() {
@@ -98,7 +103,7 @@ public class HandoffWorkflowTest {
 				.extract();
 
 		assertEquals(handoffSessionTimeInSeconds, (int) redeemed.path("expires_in"), "how long the session token lasts");
-		assertEquals(userOfCorrelationId(), GreetingPage.userId(redeemed.path("access_token")), "the user the retailer sent over");
+		assertEquals(userOfCorrelationId(), TokenUser.userId(tokenHelper, redeemed.path("access_token")), "the user the retailer sent over");
 	}
 
 	@Test
@@ -136,7 +141,7 @@ public class HandoffWorkflowTest {
 		var renewed = renewToken(sessionToken).statusCode(200).contentType(JSON).extract();
 
 		assertEquals(handoffSessionTimeInSeconds, (int) renewed.path("expires_in"), "another handoff session time");
-		assertEquals(GreetingPage.userId(sessionToken), GreetingPage.userId(renewed.path("access_token")),
+		assertEquals(TokenUser.userId(tokenHelper, sessionToken), TokenUser.userId(tokenHelper, renewed.path("access_token")),
 				"the same user before and after the renewal");
 	}
 
@@ -168,8 +173,8 @@ public class HandoffWorkflowTest {
 	 * The user this test's correlation id stands for, asked for through the token exchange — the other way a retailer
 	 * reaches the same user, and one that says nothing about handoff.
 	 */
-	private String userOfCorrelationId() {
-		return GreetingPage.userId(impersonationToken());
+	private UserId userOfCorrelationId() {
+		return TokenUser.userId(tokenHelper, impersonationToken());
 	}
 
 	/**

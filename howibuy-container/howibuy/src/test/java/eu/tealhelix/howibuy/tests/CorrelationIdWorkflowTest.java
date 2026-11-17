@@ -10,7 +10,8 @@ import eu.tealhelix.common.services.generic.UserService;
 import eu.tealhelix.common.test.quarkus.InjectKeycloak;
 import eu.tealhelix.common.test.quarkus.InjectPostgres;
 import eu.tealhelix.common.test.quarkus.ServiceAccount;
-import eu.tealhelix.common.v1.types.impl.UserIdImpl;
+import eu.tealhelix.common.v1.types.UserId;
+import eu.tealhelix.howibuy.jaxrs.authentication.jwt.TokenHelper;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.RestAssured;
 import org.junit.jupiter.api.MethodOrderer;
@@ -39,6 +40,9 @@ public class CorrelationIdWorkflowTest {
 	@Inject
 	UserService userService;
 
+	@Inject
+	TokenHelper tokenHelper;
+
 	@Test
 	@Order(1)
 	void testNewCorrelationId() {
@@ -57,9 +61,9 @@ public class CorrelationIdWorkflowTest {
 				.extract()
 				.path("access_token");
 
-		String userId = GreetingPage.userId(impersonationToken);
+		UserId userId = TokenUser.userId(tokenHelper, impersonationToken);
 
-		userService.requireUserWithId(new UserIdImpl(userId), "name")
+		userService.requireUserWithId(userId, "name")
 				.await().atMost(Duration.ofSeconds(ASYNC_WAIT_SECONDS));
 	}
 
