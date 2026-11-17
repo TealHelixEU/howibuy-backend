@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.math.BigDecimal;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -98,6 +97,8 @@ public class ClassificationDaoImplTest {
 	@Container
 	private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_IMAGE);
 
+	private static final TestDatabase database = new TestDatabase(postgres);
+
 	@RegisterExtension
 	@SuppressWarnings("unused")
 	private static final LiquibaseExtension liquibaseExtension =
@@ -141,7 +142,7 @@ public class ClassificationDaoImplTest {
 
 	@BeforeEach
 	void setUp() throws SQLException {
-		execute(
+		database.execute(
 				"DELETE FROM TH_LISTING",
 				"DELETE FROM TH_RETAILER_PRODUCT_NAME",
 				"DELETE FROM TH_RETAILER_PRODUCT"
@@ -239,8 +240,8 @@ public class ClassificationDaoImplTest {
 
 		apply(sessionFactory, removed("yoghurt", 2));
 
-		assertEquals(0, scalar("SELECT count(*) FROM TH_CLASSIFICATION"));
-		assertEquals(0, scalar("SELECT count(*) FROM TH_CLASSIFICATION_ATTEMPT"));
+		assertEquals(0, database.scalar("SELECT count(*) FROM TH_CLASSIFICATION"));
+		assertEquals(0, database.scalar("SELECT count(*) FROM TH_CLASSIFICATION_ATTEMPT"));
 	}
 
 	/**
@@ -997,23 +998,8 @@ public class ClassificationDaoImplTest {
 				.build();
 	}
 
-	private static void execute(String... statements) throws SQLException {
-		try (var c = DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword()); var s = c.createStatement()) {
-			for (var statement : statements) {
-				s.execute(statement);
-			}
-		}
-	}
-
-	private static long scalar(String sql) throws SQLException {
-		try (var c = DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword()); var s = c.createStatement(); var rs = s.executeQuery(sql)) {
-			rs.next();
-			return rs.getLong(1);
-		}
-	}
-
 	private static void lockWithoutWaiting(RetailerProductId id) throws SQLException {
-		try (var c = DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+		try (var c = database.connect();
 				var s = c.prepareStatement("SELECT id FROM TH_RETAILER_PRODUCT WHERE id = ? FOR UPDATE NOWAIT")) {
 			s.setObject(1, id.asUuid());
 			s.executeQuery().close();
@@ -1024,7 +1010,7 @@ public class ClassificationDaoImplTest {
 	 * @return Each row, its columns joined by {@code |}
 	 */
 	private static List<String> rows(String sql) throws SQLException {
-		try (var c = DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword()); var s = c.createStatement(); var rs = s.executeQuery(sql)) {
+		try (var c = database.connect(); var s = c.createStatement(); var rs = s.executeQuery(sql)) {
 			var rows = new ArrayList<String>();
 			var columns = rs.getMetaData().getColumnCount();
 			while (rs.next()) {

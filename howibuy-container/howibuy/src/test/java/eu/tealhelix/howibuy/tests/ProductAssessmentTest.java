@@ -51,8 +51,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Assessing the products a user scans in a Catalogue against a real database, with the products brought in through the
- * Catalogue Changes as the Catalogue Sync brings them, and classified through Classification Attempts. JWT decoding is
+ * Assessing the products a user scans in a Catalogue against a real database, and voting on the Alternatives with their
+ * Feedback Keys, with the products brought in through the Catalogue Changes as the Catalogue Sync brings them, and
+ * classified through Classification Attempts. JWT decoding is
  * faked (a stubbed {@link TokenHelper}), and the language model is replaced by one that fails the request if the
  * assessment asks it anything.
  */
@@ -69,13 +70,15 @@ public class ProductAssessmentTest {
 	private static final double KEY_SCORE_TOLERANCE = 1e-5;
 
 	private static final User SHOPPER = new UserImpl(new UserIdImpl("8b5e2a17-4c9d-4f3e-a1b6-7d0c3e9f2a55"), "shopper", null, false, true, Set.of());
+	private static final User OTHER_SHOPPER = new UserImpl(new UserIdImpl("8b5e2a17-4c9d-4f3e-a1b6-7d0c3e9f2a56"), "other-shopper", null, false, true, Set.of());
 
 	/**
-	 * The shopper scans in the Greek Catalogue with a token of the token exchange, and without a Catalogue with any other
-	 * token.
+	 * The shoppers scan in the Greek Catalogue with a token of the token exchange, and without a Catalogue with any other
+	 * token, such as the handoff token.
 	 */
 	private static final Map<String, Authentication> AUTHENTICATIONS_BY_TOKEN = AssessmentFixtures.authenticationsWith(Map.of(
 			"shopper", new Authentication(SHOPPER, new CatalogueIdImpl(CATALOGUE_GR)),
+			"other-shopper", new Authentication(OTHER_SHOPPER, new CatalogueIdImpl(CATALOGUE_GR)),
 			"shopper-without-catalogue", new Authentication(SHOPPER, null)));
 
 	@Inject
@@ -101,6 +104,12 @@ public class ProductAssessmentTest {
 		fixtures = new AssessmentFixtures(dataSource);
 		fixtures.reset();
 		archetype = fixtures.rows("SELECT id::text FROM TH_ARCHETYPE_PRODUCT ORDER BY id LIMIT 1").getFirst();
+		try (var c = dataSource.getConnection(); var s = c.createStatement()) {
+			s.execute("DELETE FROM TH_FEEDBACK_ON_ALTERNATIVE");
+			for (var shopper : List.of(SHOPPER, OTHER_SHOPPER)) {
+				s.execute("INSERT INTO TH_USER_PROFILE (id) VALUES ('" + shopper.getId().asString() + "') ON CONFLICT (id) DO NOTHING");
+			}
+		}
 	}
 
 	@Test
@@ -266,11 +275,7 @@ public class ProductAssessmentTest {
 	 */
 	@Test
 	void anAlternativeCarriesAFeedbackKeyThatNamesItsOffer() throws SQLException {
-		var archetypes = anArchetypeAndOneOfItsPool();
-		fixtures.applyProduct("yoghurt", 1, "h1", listing(CATALOGUE_GR, true));
-		fixtures.applyProduct("kefir", 2, "h2", listing(CATALOGUE_GR, true));
-		fixtures.classify("yoghurt", "h1", archetypes.reference().asString());
-		fixtures.classify("kefir", "h2", archetypes.better().asString());
+		var archetypes = givenTheYoghurtAndTheKefirThatMayStandInForIt();
 
 		var outcome = assessSingle("shopper", single("yoghurt", "el"), 200)
 				.body("alternatives.size()", equalTo(1))
@@ -284,6 +289,101 @@ public class ProductAssessmentTest {
 		assertEquals(archetypes.substitutability(), offer.getSubstitutability());
 		assertEquals(scientificOverallScoreOf(archetypes.reference()), offer.getReferenceOverallScore(), KEY_SCORE_TOLERANCE);
 		assertEquals(scientificOverallScoreOf(archetypes.better()), offer.getAlternativeOverallScore(), KEY_SCORE_TOLERANCE);
+	}
+
+	@Test
+	void aVoteOnAnAlternativeIsStoredWithTheOfferOfItsKey() throws SQLException {
+		var archetypes = givenTheYoghurtAndTheKefirThatMayStandInForIt();
+		var feedbackKey = feedbackKeyOfTheKefir("shopper");
+
+		vote("shopper", feedback(feedbackKey, "USEFUL", "Tastes the same"), 204);
+
+		assertEquals(SHOPPER.getId().asString(), ofTheOnlyFeedback("user_profile_id"));
+		assertEquals(CATALOGUE_GR, ofTheOnlyFeedback("catalogue_id"));
+		assertEquals(String.valueOf(feedbackKeyService.open(SHOPPER.getId(), new CatalogueIdImpl(CATALOGUE_GR), feedbackKey).id()), ofTheOnlyFeedback("feedback_key_id"));
+		assertEquals(fixtures.productId("yoghurt") + "|yoghurt|" + archetypes.reference().asString(),
+				ofTheOnlyFeedback("scanned_retailer_product_id, scanned_product_key, reference_archetype_product_id"));
+		assertEquals(fixtures.productId("kefir") + "|kefir|" + archetypes.better().asString(),
+				ofTheOnlyFeedback("alternative_retailer_product_id, alternative_product_key, alternative_archetype_product_id"));
+		assertEquals(String.valueOf(archetypes.substitutability()), ofTheOnlyFeedback("substitutability"));
+		assertEquals(scientificOverallScoreOf(archetypes.reference()), Double.parseDouble(ofTheOnlyFeedback("reference_overall_score")), KEY_SCORE_TOLERANCE);
+		assertEquals(scientificOverallScoreOf(archetypes.better()), Double.parseDouble(ofTheOnlyFeedback("alternative_overall_score")), KEY_SCORE_TOLERANCE);
+		assertEquals("null", ofTheOnlyFeedback("compass_attempt_id"), "the shopper has no compass attempt");
+		assertEquals("true|true", ofTheOnlyFeedback("(assessed_at IS NOT NULL)::text, (recorded_at >= assessed_at)::text"));
+		assertEquals("USEFUL|Tastes the same|null", ofTheOnlyFeedback("vote, comment, changed_at"));
+	}
+
+	/**
+	 * A retailer retries a request whose answer it did not get; it is the same vote, and it changes nothing.
+	 */
+	@Test
+	void theSameVoteTwiceIsOneFeedbackUnchanged() throws SQLException {
+		givenTheYoghurtAndTheKefirThatMayStandInForIt();
+		var feedbackKey = feedbackKeyOfTheKefir("shopper");
+
+		vote("shopper", feedback(feedbackKey, "USEFUL", "Tastes the same"), 204);
+		vote("shopper", feedback(feedbackKey, "USEFUL", "Tastes the same"), 204);
+
+		assertEquals("USEFUL|Tastes the same|null", ofTheOnlyFeedback("vote, comment, changed_at"));
+	}
+
+	@Test
+	void theOppositeVoteWithTheSameKeyReplacesTheFeedbackCommentIncluded() throws SQLException {
+		givenTheYoghurtAndTheKefirThatMayStandInForIt();
+		var feedbackKey = feedbackKeyOfTheKefir("shopper");
+
+		vote("shopper", feedback(feedbackKey, "USEFUL", "Tastes the same"), 204);
+		vote("shopper", feedback(feedbackKey, "NOT_USEFUL", null), 204);
+
+		assertEquals("NOT_USEFUL|null|true", ofTheOnlyFeedback("vote, comment, (changed_at >= recorded_at)::text"));
+	}
+
+	/**
+	 * Every assessment hands out new keys, so the votes on the same Alternative on two assessments are both kept.
+	 */
+	@Test
+	void theKeysOfTwoAssessmentsGiveTwoFeedbacks() throws SQLException {
+		givenTheYoghurtAndTheKefirThatMayStandInForIt();
+		var firstKey = feedbackKeyOfTheKefir("shopper");
+		var secondKey = feedbackKeyOfTheKefir("shopper");
+
+		vote("shopper", feedback(firstKey, "USEFUL", null), 204);
+		vote("shopper", feedback(secondKey, "NOT_USEFUL", null), 204);
+
+		assertEquals(List.of("NOT_USEFUL", "USEFUL"), fixtures.rows("SELECT vote FROM TH_FEEDBACK_ON_ALTERNATIVE ORDER BY vote"));
+	}
+
+	@Test
+	void aKeyIssuedToAnotherUserIsForbidden() throws SQLException {
+		givenTheYoghurtAndTheKefirThatMayStandInForIt();
+
+		vote("other-shopper", feedback(feedbackKeyOfTheKefir("shopper"), "USEFUL", null), 403);
+
+		assertEquals(List.of(), fixtures.rows("SELECT id FROM TH_FEEDBACK_ON_ALTERNATIVE"));
+	}
+
+	@Test
+	void aVoteWhoseTokenNamesNoCatalogueIsForbidden() throws SQLException {
+		givenTheYoghurtAndTheKefirThatMayStandInForIt();
+
+		vote("shopper-without-catalogue", feedback(feedbackKeyOfTheKefir("shopper"), "USEFUL", null), 403);
+
+		assertEquals(List.of(), fixtures.rows("SELECT id FROM TH_FEEDBACK_ON_ALTERNATIVE"));
+	}
+
+	@Test
+	void aVoteWithoutAKeyOrAVoteOrWithAnyIllegalValueIsRefused() throws SQLException {
+		givenTheYoghurtAndTheKefirThatMayStandInForIt();
+		var feedbackKey = feedbackKeyOfTheKefir("shopper");
+
+		as("shopper").contentType(JSON).post(BASE + "/assessment/product/feedback")
+				.then().statusCode(400).body("message", equalTo("Required input 'body' is missing."));
+		vote("shopper", feedback(null, "USEFUL", null), 400).body("message", equalTo("Required input 'feedbackKey' is missing."));
+		vote("shopper", feedback(feedbackKey, null, null), 400).body("message", equalTo("Required input 'vote' is missing."));
+		vote("shopper", feedback(feedbackKey, "MAYBE", null), 400).body("message", equalTo("The value of input 'vote' is illegal."));
+		vote("shopper", feedback(feedbackKey, "USEFUL", "x".repeat(1001)), 400).body("message", equalTo("The value of input 'comment' is illegal."));
+		vote("shopper", feedback("not-a-feedback-key", "USEFUL", null), 400).body("message", equalTo("The value of input 'feedbackKey' is illegal."));
+		assertEquals(List.of(), fixtures.rows("SELECT id FROM TH_FEEDBACK_ON_ALTERNATIVE"));
 	}
 
 	@Test
@@ -504,6 +604,48 @@ public class ProductAssessmentTest {
 		diagnostics.put("archetypeProductId", null);
 		diagnostics.put("archetypeProductName", null);
 		return diagnostics;
+	}
+
+	/**
+	 * @return The archetypes of the yoghurt, whose only Alternative is the kefir, both listed in the Greek Catalogue
+	 */
+	private ArchetypePair givenTheYoghurtAndTheKefirThatMayStandInForIt() throws SQLException {
+		var archetypes = anArchetypeAndOneOfItsPool();
+		fixtures.applyProduct("yoghurt", 1, "h1", listing(CATALOGUE_GR, true));
+		fixtures.applyProduct("kefir", 2, "h2", listing(CATALOGUE_GR, true));
+		fixtures.classify("yoghurt", "h1", archetypes.reference().asString());
+		fixtures.classify("kefir", "h2", archetypes.better().asString());
+		return archetypes;
+	}
+
+	/**
+	 * @return The Feedback Key of the kefir, from a new assessment of the yoghurt
+	 */
+	private static String feedbackKeyOfTheKefir(String token) {
+		return assessSingle(token, single("yoghurt", "el"), 200)
+				.body("alternatives[0].product.productKey", equalTo("kefir"))
+				.extract().jsonPath().getString("alternatives[0].feedbackKey");
+	}
+
+	/**
+	 * @return The columns of the only Feedback stored, joined by {@code |}
+	 */
+	private String ofTheOnlyFeedback(String columns) throws SQLException {
+		var rows = fixtures.rows("SELECT " + columns + " FROM TH_FEEDBACK_ON_ALTERNATIVE");
+		assertEquals(1, rows.size(), "one Feedback stored");
+		return rows.getFirst();
+	}
+
+	private static ValidatableResponse vote(String token, Map<String, Object> request, int expectedStatus) {
+		return as(token).contentType(JSON).body(request).post(BASE + "/assessment/product/feedback").then().statusCode(expectedStatus);
+	}
+
+	private static Map<String, Object> feedback(String feedbackKey, String vote, String comment) {
+		var request = new HashMap<String, Object>();
+		request.put("feedbackKey", feedbackKey);
+		request.put("vote", vote);
+		request.put("comment", comment);
+		return request;
 	}
 
 	private static ValidatableResponse assessSingle(String token, Map<String, Object> request, int expectedStatus) {

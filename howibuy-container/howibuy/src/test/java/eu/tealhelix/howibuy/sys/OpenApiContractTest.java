@@ -23,6 +23,7 @@ import java.util.stream.Collectors;
 
 import eu.tealhelix.common.test.quarkus.PostgresTestResource;
 import eu.tealhelix.howibuy.JaxRsAppHowiBuyV1;
+import eu.tealhelix.howibuy.v1.types.FeedbackVote;
 import io.quarkus.test.common.ResourceArg;
 import io.quarkus.test.common.WithTestResource;
 import io.quarkus.test.junit.QuarkusTest;
@@ -219,6 +220,31 @@ public class OpenApiContractTest {
 
 		assertEquals("0.5.0", document.getString("info.version"));
 		assertEquals("string", at(schemas(document), "AlternativeForProduct", "properties", "feedbackKey", "type"));
+	}
+
+	/**
+	 * A user's vote on an Alternative is sent with the Feedback Key the Alternative came with, the user and the Catalogue
+	 * coming from the token, and answered with no body. The description warns that the latest request with a key wins,
+	 * comment included.
+	 */
+	@Test
+	void documentsTheFeedbackOnAnAlternative() {
+		var document = openApiDocument();
+		var vote = operation(document, "post", "/api/howibuy/v1/assessment/product/feedback");
+
+		assertEquals("#/components/schemas/FeedbackOnAlternativeRequest",
+				at(vote, "requestBody", "content", "application/json", "schema", "$ref"),
+				"the vote is sent as the request body");
+		var request = at(schemas(document), "FeedbackOnAlternativeRequest", "properties");
+		assertEquals(Set.of("feedbackKey", "vote", "comment"), ((Map<?, ?>) request).keySet());
+		assertEquals("string", at(request, "vote", "type"));
+		assertEquals(Arrays.stream(FeedbackVote.values()).map(Enum::name).toList(), at(request, "vote", "enum"), "the votes the resource converts");
+		assertNotNull(at(vote, "responses", "204", "description"), "the vote documents its empty success outcome");
+		assertNull(at(vote, "responses", "201"), "the vote does not promise a Created it never sends");
+		assertTrue(((String) vote.get("description")).contains("latest request with a key wins"), "a request replaces the vote and the comment of an earlier one");
+		for (var status : List.of("400", "401", "403")) {
+			assertNotNull(at(vote, "responses", status, "description"), "a refused vote is documented, status: " + status);
+		}
 	}
 
 	/**

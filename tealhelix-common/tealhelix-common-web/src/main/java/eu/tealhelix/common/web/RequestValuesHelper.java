@@ -1,8 +1,10 @@
 package eu.tealhelix.common.web;
 
+import java.util.Arrays;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import eu.tealhelix.common.types.validation.BadInputValueException;
 import eu.tealhelix.common.types.validation.RequiredInputMissingException;
@@ -40,6 +42,30 @@ public interface RequestValuesHelper {
 				return UUID.fromString(text).toString();
 			} catch (IllegalArgumentException e) {
 				throw BadInputValueException.fromInputNameAndHint(inputName, "It must be a UUID");
+			}
+		});
+	}
+
+	/**
+	 * @return The constant of the enum the value names, or {@code null} when the value is missing
+	 * @throws BadInputValueException When the value names no constant, hinting the names of the constants
+	 */
+	static <E extends Enum<E>> E enumConstant(String inputName, String value, Class<E> enumType) {
+		var names = Arrays.stream(enumType.getEnumConstants()).map(Enum::name).collect(Collectors.joining(", "));
+		return enumConstant(inputName, value, enumType, "It must be one of " + names);
+	}
+
+	/**
+	 * @param hint What the value must be, for a resource that takes only some of the constants
+	 * @return The constant of the enum the value names, or {@code null} when the value is missing
+	 * @throws BadInputValueException When the value names no constant, with the hint
+	 */
+	static <E extends Enum<E>> E enumConstant(String inputName, String value, Class<E> enumType, String hint) {
+		return nullable(value, text -> {
+			try {
+				return Enum.valueOf(enumType, text);
+			} catch (IllegalArgumentException e) {
+				throw BadInputValueException.fromInputNameAndHint(inputName, hint);
 			}
 		});
 	}

@@ -3,7 +3,7 @@ package eu.tealhelix.howibuy.jaxrs.v1.classification;
 import static eu.tealhelix.common.web.CommonOpenApiConstants.BEARER_AUTH;
 import static eu.tealhelix.common.web.CommonOpenApiConstants.UNAUTHENTICATED;
 import static eu.tealhelix.common.web.JaxRsUtils.currentUser;
-import static eu.tealhelix.common.web.RequestValuesHelper.nullable;
+import static eu.tealhelix.common.web.RequestValuesHelper.enumConstant;
 import static eu.tealhelix.common.web.RequestValuesHelper.required;
 import static eu.tealhelix.howibuy.jaxrs.v1.HowiBuyOpenApiTagNames.CLASSIFICATION;
 import static eu.tealhelix.howibuy.jaxrs.v1.HowiBuyOpenApiTagNames.CLASSIFICATION_DESC;
@@ -20,7 +20,6 @@ import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 
-import eu.tealhelix.common.types.validation.BadInputValueException;
 import eu.tealhelix.common.web.exceptionmap.SingleMessageResponse;
 import eu.tealhelix.howibuy.services.v1.ClassificationService;
 import eu.tealhelix.howibuy.v1.model.ClassificationAttempt;
@@ -103,23 +102,10 @@ public class ClassificationsResource {
 		return Uni.createFrom().item(() -> required("body", request))
 				.flatMap(body -> classificationService.reopen(
 						user,
-						classifier(body.classifier(), "It must be MANUAL, EXPERT or LLM"),
+						enumConstant("classifier", body.classifier(), Classifier.class),
 						body.classifierVersion()
 				))
 				.map(ClassificationReopeningResponse::new);
-	}
-
-	/**
-	 * @return The classifier named, or {@code null} when the name is missing
-	 */
-	static Classifier classifier(String name, String hint) {
-		return nullable(name, text -> {
-			try {
-				return Classifier.valueOf(text);
-			} catch (IllegalArgumentException e) {
-				throw BadInputValueException.fromInputNameAndHint("classifier", hint);
-			}
-		});
 	}
 
 	private static PendingProductDto toDto(PendingProduct product) {

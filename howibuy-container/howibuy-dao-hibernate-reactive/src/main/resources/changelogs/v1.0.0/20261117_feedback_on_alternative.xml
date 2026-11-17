@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+	xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+	xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd
+	http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd"
+>
+	<changeSet id="feedback_on_alternative" author="nikospara">
+		<!--
+			No FK to TH_RETAILER_PRODUCT or TH_ARCHETYPE_PRODUCT: the Catalogue Sync deletes Retailer Products, and the
+			Feedback keeps the offer as it was made. No FK to the compass Attempts either, which belong to the Sustainable
+			Food Compass, another bounded context.
+		-->
+		<createTable tableName="TH_FEEDBACK_ON_ALTERNATIVE" remarks="The Feedback of a user on an Alternative, one row for each Feedback Key the user voted with, with the offer the key was issued for">
+			<column name="id" type="UUID" remarks="The primary key">
+				<constraints primaryKey="true" primaryKeyName="PK_TH_FEEDBACK_ON_ALTERNATIVE" />
+			</column>
+			<column name="user_profile_id" type="UUID" remarks="The user who voted, the one the key was issued to">
+				<constraints nullable="false" notNullConstraintName="NL_TH_FEEDBACK_ON_ALTERNATIVE__USER_PROFILE_ID" />
+			</column>
+			<column name="catalogue_id" type="VARCHAR(40)" remarks="The Catalogue the key was issued in">
+				<constraints nullable="false" notNullConstraintName="NL_TH_FEEDBACK_ON_ALTERNATIVE__CATALOGUE_ID" />
+			</column>
+			<column name="feedback_key_id" type="INTEGER" remarks="The id of the Feedback Key, random; not unique on its own">
+				<constraints nullable="false" notNullConstraintName="NL_TH_FEEDBACK_ON_ALTERNATIVE__FEEDBACK_KEY_ID" />
+			</column>
+			<column name="scanned_retailer_product_id" type="UUID" remarks="The scanned product">
+				<constraints nullable="false" notNullConstraintName="NL_TH_FEEDBACK_ON_ALTERNATIVE__SCANNED_RETAILER_PRODUCT_ID" />
+			</column>
+			<column name="scanned_product_key" type="VARCHAR(255)" remarks="The Retailer's key of the scanned product; null when the product left HowiBuy before the vote" />
+			<column name="reference_archetype_product_id" type="UUID" remarks="The Reference Product, the archetype the scanned product was identified as">
+				<constraints nullable="false" notNullConstraintName="NL_TH_FEEDBACK_ON_ALTERNATIVE__REFERENCE_ARCHETYPE_PRODUCT_ID" />
+			</column>
+			<column name="alternative_retailer_product_id" type="UUID" remarks="The product of the Alternative">
+				<constraints nullable="false" notNullConstraintName="NL_TH_FEEDBACK_ON_ALTERNATIVE__ALTERNATIVE_RETAILER_PRODUCT_ID" />
+			</column>
+			<column name="alternative_product_key" type="VARCHAR(255)" remarks="The Retailer's key of the Alternative's product; null when the product left HowiBuy before the vote" />
+			<column name="alternative_archetype_product_id" type="UUID" remarks="The archetype of the Alternative">
+				<constraints nullable="false" notNullConstraintName="NL_TH_FEEDBACK_ON_ALTERNATIVE__ALTERNATIVE_ARCHETYPE_PRODUCT_ID" />
+			</column>
+			<column name="substitutability" type="SMALLINT" remarks="The degree of Substitutability of the Alternative, 5, 4 or 3">
+				<constraints nullable="false" notNullConstraintName="NL_TH_FEEDBACK_ON_ALTERNATIVE__SUBSTITUTABILITY" />
+			</column>
+			<column name="reference_overall_score" type="DOUBLE PRECISION" remarks="The scientific Overall Score of the Reference Product, to 1/65535">
+				<constraints nullable="false" notNullConstraintName="NL_TH_FEEDBACK_ON_ALTERNATIVE__REFERENCE_OVERALL_SCORE" />
+			</column>
+			<column name="alternative_overall_score" type="DOUBLE PRECISION" remarks="The scientific Overall Score of the Alternative, to 1/65535">
+				<constraints nullable="false" notNullConstraintName="NL_TH_FEEDBACK_ON_ALTERNATIVE__ALTERNATIVE_OVERALL_SCORE" />
+			</column>
+			<column name="compass_attempt_id" type="UUID" remarks="The compass Attempt the personal Weighting Profile was derived from; null when the scientific profile was in force" />
+			<column name="assessed_at" type="TIMESTAMP" remarks="When the assessment that offered the Alternative was made">
+				<constraints nullable="false" notNullConstraintName="NL_TH_FEEDBACK_ON_ALTERNATIVE__ASSESSED_AT" />
+			</column>
+			<column name="recorded_at" type="TIMESTAMP" remarks="When HowiBuy recorded the first vote with the key">
+				<constraints nullable="false" notNullConstraintName="NL_TH_FEEDBACK_ON_ALTERNATIVE__RECORDED_AT" />
+			</column>
+			<column name="changed_at" type="TIMESTAMP" remarks="When HowiBuy recorded the latest change of the vote or the comment; null when there was none" />
+			<column name="vote" type="VARCHAR(20)" remarks="The vote, USEFUL or NOT_USEFUL">
+				<constraints nullable="false" notNullConstraintName="NL_TH_FEEDBACK_ON_ALTERNATIVE__VOTE" />
+			</column>
+			<column name="comment" type="VARCHAR(1000)" remarks="What the user said of the Alternative; null when they said nothing" />
+		</createTable>
+		<addForeignKeyConstraint baseTableName="TH_FEEDBACK_ON_ALTERNATIVE" baseColumnNames="user_profile_id" constraintName="FK_FEEDBACK_ON_ALTERNATIVE__USER_PROFILE_ID" referencedTableName="TH_USER_PROFILE" referencedColumnNames="id" />
+		<addForeignKeyConstraint baseTableName="TH_FEEDBACK_ON_ALTERNATIVE" baseColumnNames="catalogue_id" constraintName="FK_FEEDBACK_ON_ALTERNATIVE__CATALOGUE_ID" referencedTableName="TH_CATALOGUE" referencedColumnNames="id" />
+		<!-- The identity of a user's Feedback with a key, by which it is looked up -->
+		<addUniqueConstraint tableName="TH_FEEDBACK_ON_ALTERNATIVE" columnNames="user_profile_id, scanned_retailer_product_id, alternative_retailer_product_id, feedback_key_id" constraintName="UQ_TH_FEEDBACK_ON_ALTERNATIVE__USER_SCANNED_ALTERNATIVE_KEY_ID" />
+	</changeSet>
+</databaseChangeLog>

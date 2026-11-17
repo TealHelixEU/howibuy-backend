@@ -41,6 +41,7 @@ import eu.tealhelix.common.v1.model.impl.UserImpl;
 import eu.tealhelix.common.v1.types.UserId;
 import eu.tealhelix.common.v1.types.impl.UserIdImpl;
 import eu.tealhelix.howibuy.scoring.v1.ScientificWeights;
+import eu.tealhelix.howibuy.services.model.FeedbackKeyContent;
 import eu.tealhelix.howibuy.v1.model.AlternativeForProduct;
 import eu.tealhelix.howibuy.v1.model.ImmutableAlternativeForProduct;
 import eu.tealhelix.howibuy.v1.model.ImmutableListedProduct;

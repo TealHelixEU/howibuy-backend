@@ -4,6 +4,7 @@ import static eu.tealhelix.common.web.CommonOpenApiConstants.BEARER_AUTH;
 import static eu.tealhelix.common.web.CommonOpenApiConstants.UNAUTHENTICATED;
 import static eu.tealhelix.common.web.JaxRsUtils.currentUser;
 import static eu.tealhelix.common.web.RequestValuesHelper.built;
+import static eu.tealhelix.common.web.RequestValuesHelper.enumConstant;
 import static eu.tealhelix.common.web.RequestValuesHelper.nullable;
 import static eu.tealhelix.common.web.RequestValuesHelper.required;
 import static eu.tealhelix.common.web.RequestValuesHelper.requiredText;
@@ -24,6 +25,7 @@ import eu.tealhelix.common.web.exceptionmap.SingleMessageResponse;
 import eu.tealhelix.howibuy.services.v1.ClassificationService;
 import eu.tealhelix.howibuy.v1.model.ClassificationAttemptInput;
 import eu.tealhelix.howibuy.v1.model.ImmutableClassificationAttemptInput;
+import eu.tealhelix.howibuy.v1.types.Classifier;
 import eu.tealhelix.howibuy.v1.types.impl.ArchetypeProductIdImpl;
 import eu.tealhelix.howibuy.v1.types.impl.RetailerProductIdImpl;
 import io.smallrye.mutiny.Uni;
@@ -66,7 +68,7 @@ public class ClassificationAttemptsResource {
 		var builder = ImmutableClassificationAttemptInput.builder()
 				.inputHash(requiredText("inputHash", request.inputHash()))
 				.language(requiredText("language", request.language()))
-				.classifier(required("classifier", ClassificationsResource.classifier(request.classifier(), "It must be MANUAL or EXPERT")))
+				.classifier(required("classifier", enumConstant("classifier", request.classifier(), Classifier.class, "It must be MANUAL or EXPERT")))
 				.classifierVersion(requiredText("classifierVersion", request.classifierVersion()))
 				.archetypeProductId(nullable(uuid("archetypeProductId", request.archetypeProductId()), ArchetypeProductIdImpl::new));
 		return built("body", builder::build);

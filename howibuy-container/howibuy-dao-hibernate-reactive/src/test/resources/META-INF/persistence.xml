@@ -14,6 +14,7 @@
 		<class>eu.tealhelix.howibuy.dao.jpa.ClassificationAttemptEntity</class>
 		<class>eu.tealhelix.howibuy.dao.jpa.ClassificationEntity</class>
 		<class>eu.tealhelix.howibuy.dao.jpa.ConsentEntity</class>
+		<class>eu.tealhelix.howibuy.dao.jpa.FeedbackOnAlternativeEntity</class>
 		<class>eu.tealhelix.howibuy.dao.jpa.FoodTermEntity</class>
 		<class>eu.tealhelix.howibuy.dao.jpa.CorrelationIdEntity</class>
 		<class>eu.tealhelix.howibuy.dao.jpa.HandoffTicketEntity</class>

@@ -6,16 +6,12 @@ import static eu.tealhelix.howibuy.dao.impl.TestEntities.retailer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import java.sql.DriverManager;
 import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -78,6 +74,8 @@ public class PurchasedBasketDaoImplTest {
 	@Container
 	private static final PostgreSQLContainer postgres = new PostgreSQLContainer(POSTGRES_IMAGE);
 
+	private static final TestDatabase database = new TestDatabase(postgres);
+
 	@RegisterExtension
 	@SuppressWarnings("unused")
 	private static final LiquibaseExtension liquibaseExtension =
@@ -100,7 +98,7 @@ public class PurchasedBasketDaoImplTest {
 
 	@BeforeEach
 	void deleteBaskets() throws SQLException {
-		execute("DELETE FROM TH_USER_BADGE", "DELETE FROM TH_PURCHASED_BASKET_PRODUCT", "DELETE FROM TH_PURCHASED_BASKET");
+		database.execute("DELETE FROM TH_USER_BADGE", "DELETE FROM TH_PURCHASED_BASKET_PRODUCT", "DELETE FROM TH_PURCHASED_BASKET");
 	}
 
 	@Test
@@ -113,7 +111,7 @@ public class PurchasedBasketDaoImplTest {
 		new ReactivePersistenceContextFactoryImpl(sessionFactory).withTransaction(tx -> sut.store(tx, basket))
 				.await().atMost(Duration.ofSeconds(ASYNC_WAIT_SECONDS));
 
-		var baskets = rows("SELECT id, user_profile_id, retailer_id, catalogue_id, purchased_at, purchased_at_offset, recorded_at, outcome_type, basket_match, xp_value, compass_attempt_id FROM TH_PURCHASED_BASKET");
+		var baskets = database.rows("SELECT id, user_profile_id, retailer_id, catalogue_id, purchased_at, purchased_at_offset, recorded_at, outcome_type, basket_match, xp_value, compass_attempt_id FROM TH_PURCHASED_BASKET");
 		assertEquals(1, baskets.size());
 		var stored = baskets.getFirst();
 		assertEquals(USER, stored.get("user_profile_id"));
@@ -127,7 +125,7 @@ public class PurchasedBasketDaoImplTest {
 		assertEquals(10, stored.get("xp_value"));
 		assertEquals(ATTEMPT, stored.get("compass_attempt_id"));
 
-		var products = rows("SELECT purchased_basket_id, product_key, archetype_product_id, personal_overall_score, scientific_overall_score, score_environment, score_animal_welfare, score_socio_economic, score_health FROM TH_PURCHASED_BASKET_PRODUCT ORDER BY product_key");
+		var products = database.rows("SELECT purchased_basket_id, product_key, archetype_product_id, personal_overall_score, scientific_overall_score, score_environment, score_animal_welfare, score_socio_economic, score_health FROM TH_PURCHASED_BASKET_PRODUCT ORDER BY product_key");
 		assertEquals(2, products.size());
 		var chips = products.get(0);
 		assertEquals(stored.get("id"), chips.get("purchased_basket_id"));
@@ -159,14 +157,14 @@ public class PurchasedBasketDaoImplTest {
 		new ReactivePersistenceContextFactoryImpl(sessionFactory).withTransaction(tx -> sut.store(tx, basket))
 				.await().atMost(Duration.ofSeconds(ASYNC_WAIT_SECONDS));
 
-		var baskets = rows("SELECT outcome_type, basket_match, xp_value, compass_attempt_id FROM TH_PURCHASED_BASKET");
+		var baskets = database.rows("SELECT outcome_type, basket_match, xp_value, compass_attempt_id FROM TH_PURCHASED_BASKET");
 		assertEquals(1, baskets.size());
 		var stored = baskets.getFirst();
 		assertEquals("NOTHING_TO_ASSESS", stored.get("outcome_type"));
 		assertNull(stored.get("basket_match"));
 		assertEquals(0, stored.get("xp_value"));
 		assertNull(stored.get("compass_attempt_id"));
-		assertEquals(0, rows("SELECT product_key FROM TH_PURCHASED_BASKET_PRODUCT").size());
+		assertEquals(0, database.rows("SELECT product_key FROM TH_PURCHASED_BASKET_PRODUCT").size());
 	}
 
 	@Test
@@ -178,8 +176,8 @@ public class PurchasedBasketDaoImplTest {
 		factory.withTransaction(tx -> sut.store(tx, basket)).await().atMost(Duration.ofSeconds(ASYNC_WAIT_SECONDS));
 		factory.withTransaction(tx -> sut.store(tx, basket)).await().atMost(Duration.ofSeconds(ASYNC_WAIT_SECONDS));
 
-		assertEquals(2, rows("SELECT id FROM TH_PURCHASED_BASKET").size());
-		assertEquals(2, rows("SELECT product_key FROM TH_PURCHASED_BASKET_PRODUCT").size());
+		assertEquals(2, database.rows("SELECT id FROM TH_PURCHASED_BASKET").size());
+		assertEquals(2, database.rows("SELECT product_key FROM TH_PURCHASED_BASKET_PRODUCT").size());
 	}
 
 	@Test
@@ -193,7 +191,7 @@ public class PurchasedBasketDaoImplTest {
 		new ReactivePersistenceContextFactoryImpl(sessionFactory).withTransaction(tx -> sut.store(tx, basket))
 				.await().atMost(Duration.ofSeconds(ASYNC_WAIT_SECONDS));
 
-		assertEquals(400, rows("SELECT product_key FROM TH_PURCHASED_BASKET_PRODUCT").size());
+		assertEquals(400, database.rows("SELECT product_key FROM TH_PURCHASED_BASKET_PRODUCT").size());
 	}
 
 	@Test
@@ -210,7 +208,7 @@ public class PurchasedBasketDaoImplTest {
 				.await().atMost(Duration.ofSeconds(ASYNC_WAIT_SECONDS));
 
 		assertEquals(before.getXpTotal() + 10, after.getXpTotal());
-		assertEquals(1, rows("SELECT id FROM TH_PURCHASED_BASKET").size());
+		assertEquals(1, database.rows("SELECT id FROM TH_PURCHASED_BASKET").size());
 	}
 
 	@Test
@@ -222,8 +220,8 @@ public class PurchasedBasketDaoImplTest {
 		new ReactivePersistenceContextFactoryImpl(sessionFactory).withTransaction(tx -> sut.store(tx, basket))
 				.await().atMost(Duration.ofSeconds(ASYNC_WAIT_SECONDS));
 
-		var basketId = rows("SELECT id FROM TH_PURCHASED_BASKET").getFirst().get("id");
-		var badges = rows("SELECT user_profile_id, badge, purchased_basket_id, earned_at FROM TH_USER_BADGE ORDER BY badge");
+		var basketId = database.rows("SELECT id FROM TH_PURCHASED_BASKET").getFirst().get("id");
+		var badges = database.rows("SELECT user_profile_id, badge, purchased_basket_id, earned_at FROM TH_USER_BADGE ORDER BY badge");
 		assertEquals(List.of(
 						Map.of("user_profile_id", USER, "badge", "ENVIRONMENTAL_HERO_1", "purchased_basket_id", basketId, "earned_at", RECORDED_AT),
 						Map.of("user_profile_id", USER, "badge", "HEALTH_HERO_1", "purchased_basket_id", basketId, "earned_at", RECORDED_AT)),
@@ -418,32 +416,5 @@ public class PurchasedBasketDaoImplTest {
 						ScoredSustainabilityDimension.SOCIO_ECONOMIC, socioEconomic,
 						ScoredSustainabilityDimension.HEALTH, health))
 				.build();
-	}
-
-	private static void execute(String... statements) throws SQLException {
-		try (var c = DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword()); var s = c.createStatement()) {
-			for (var statement : statements) {
-				s.execute(statement);
-			}
-		}
-	}
-
-	/**
-	 * @return The rows, each a map of its columns by their names; a timestamp as a {@code LocalDateTime}
-	 */
-	private static List<Map<String, Object>> rows(String sql) throws SQLException {
-		try (var c = DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword()); var s = c.createStatement(); var rs = s.executeQuery(sql)) {
-			var rows = new ArrayList<Map<String, Object>>();
-			var columnCount = rs.getMetaData().getColumnCount();
-			while (rs.next()) {
-				var row = new HashMap<String, Object>();
-				for (int i = 1; i <= columnCount; i++) {
-					var value = rs.getObject(i);
-					row.put(rs.getMetaData().getColumnName(i), value instanceof Timestamp timestamp ? timestamp.toLocalDateTime() : value);
-				}
-				rows.add(row);
-			}
-			return rows;
-		}
 	}
 }

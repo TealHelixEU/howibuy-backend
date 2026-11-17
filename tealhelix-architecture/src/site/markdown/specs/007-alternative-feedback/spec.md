@@ -51,13 +51,14 @@ The vote is a new method of `ProductAssessmentResource`, under the same tag:
 ```
 POST /api/howibuy/v1/assessment/product/feedback
   Token: impersonation token (user + Catalogue), as the product assessment
-  Body:  AlternativeFeedbackRequest { feedbackKey, vote, comment? }
+  Body:  FeedbackOnAlternativeRequest { feedbackKey, vote, comment? }
   → 204; the vote stored
 ```
 
 - `vote`: new enum `FeedbackVote { USEFUL, NOT_USEFUL }` in `eu.tealhelix.howibuy.v1.types`. An enum rather than a
   boolean, so that another answer can join without changing the type.
-- `comment`: optional, at most 1000 characters. Blank counts as none.
+- `comment`: optional, at most 1000 characters, counted in UTF-16 code units as JavaScript's `String.length` counts
+  them (`BadInputValueException.throwForStringMaxLength`). Blank counts as none.
 - `400`: the body is missing or unreadable, `feedbackKey` or `vote` is missing, the comment is too long, the key is
   malformed (not base64url, wrong length, unknown version), or the key has expired.
 - `403`: the token names no Catalogue or belongs to a service account (as the assessment), or the key's signature does
@@ -108,8 +109,9 @@ A fixed-width binary record, then a truncated HMAC, encoded as base64url without
 - `AlternativeOffer`, the record a key encodes, is named after the thing and lives in `howibuy-services-model` (it
   reaches the DAO). `FeedbackKeyService` (`howibuy-services`, an internal bean) has `issue(UserId, CatalogueId,
   AlternativeOffer) → String` and `open(UserId, CatalogueId, String) → FeedbackKeyContent`, the key id and the offer.
-  The offer's time is an `Instant`, taken from `DateTimeService.currentTimeMillis()` like the age of a key, so expiry
-  can be tested and no time zone is involved.
+  `FeedbackKeyContent` lives in `howibuy-services-model` too, since the DAO finds a vote by it. The offer's time is an
+  `Instant`, taken from `DateTimeService.currentTimeMillis()` like the age of a key, so expiry can be tested and no time
+  zone is involved.
 
 ### Issuing the Keys
 
@@ -126,7 +128,7 @@ One assessment has a single assessment time, which every key of a batch shares.
 
 ### Recording a Vote
 
-New `AlternativeFeedbackService` (`howibuy-service-interfaces`) with `recordFeedback(User, CatalogueId, String
+New `FeedbackOnAlternativeService` (`howibuy-service-interfaces`) with `recordFeedback(User, CatalogueId, String
 feedbackKey, FeedbackVote, @Nullable String comment) → Uni<Void>`, implemented in `howibuy-services`:
 
 - `requirePerson`, then the inputs (`RequiredInputMissingException`, `BadInputValueException`), then
@@ -139,7 +141,8 @@ feedbackKey, FeedbackVote, @Nullable String comment) → Uni<Void>`, implemented
   - **one with the same vote and comment:** nothing.
   - **one that differs:** replaces its vote and comment and sets `changed_at`.
 - JPA throughout, no native SQL. The DAO has plain data methods (find by the vote's identity, persist, change the
-  vote); the service decides between them.
+  vote); the service decides between them. In `howibuy-services-model`, `Feedback` is the vote and the comment, which
+  the DAO finds and changes, and `FeedbackOnAlternative` the first vote with everything stored beside it.
 - Two first requests with the same key can race, for instance on a double click. The loser's insert breaks the unique
   identity and the DAO answers `EntityAlreadyExistsException`. After its failed transaction, the service finds the
   winner's row by the same identity, user included, and applies the loser's request to it, as
@@ -149,10 +152,10 @@ feedbackKey, FeedbackVote, @Nullable String comment) → Uni<Void>`, implemented
 
 ### Persistence
 
-New changelog `changelogs/v1.0.0/20261117_alternative_feedback.xml` in `howibuy-dao-hibernate-reactive`, included by
+New changelog `changelogs/v1.0.0/20261117_feedback_on_alternative.xml` in `howibuy-dao-hibernate-reactive`, included by
 `howibuy.db.changelog.xml`. `TIMESTAMP` / `LocalDateTime` in the server's zone, as everywhere else.
 
-`TH_ALTERNATIVE_FEEDBACK`, one row per Feedback Key that was voted with:
+`TH_FEEDBACK_ON_ALTERNATIVE`, one row per Feedback Key that was voted with:
 
 - `id` (PK), `user_profile_id` (FK to `TH_USER_PROFILE`), `catalogue_id` (FK to `TH_CATALOGUE`), `feedback_key_id`
   (`INTEGER`);
@@ -165,13 +168,16 @@ New changelog `changelogs/v1.0.0/20261117_alternative_feedback.xml` in `howibuy-
 - `vote` (`VARCHAR`), `comment` (`VARCHAR(1000)`, nullable).
 
 The vote's identity is unique: (`user_profile_id`, `scanned_retailer_product_id`, `alternative_retailer_product_id`,
-`feedback_key_id`). The key id alone is not, and nothing may treat it as an identifier. The archetypes, the Attempt and
-the time stay out of the identity: within one user and one pair of products they would lower an already negligible
-chance of a collision.
+`feedback_key_id`), constraint `UQ_TH_FEEDBACK_ON_ALTERNATIVE__USER_SCANNED_ALTERNATIVE_KEY_ID`: the full list of
+columns would pass PostgreSQL's 63 characters. The key id alone is not, and nothing may treat it as an identifier. The
+archetypes, the Attempt and the time stay out of the identity: within one user and one pair of products they would
+lower an already negligible chance of a collision.
 
 No FK to the retailer products or the archetypes, as with `TH_PURCHASED_BASKET_PRODUCT`: the Catalogue Sync deletes
-retailer products. No FK to the compass Attempt either, since the SFC is another bounded context. An
-`AlternativeFeedbackDao`: find by the identity, persist, change the vote. Nothing reads the votes otherwise.
+retailer products. No FK to the compass Attempt either, since the SFC is another bounded context. A
+`FeedbackOnAlternativeDao`: `findFeedback` by the identity, `store`, `changeFeedback`. Nothing reads the votes
+otherwise. The product keys come from a new `RetailerProductDao.findProductKeys`, which leaves out the products that no
+longer exist.
 
 ### Configuration
 
@@ -198,23 +204,27 @@ retailer products. No FK to the compass Attempt either, since the SFC is another
 - Assessment: each Alternative with a product carries a key that opens, for the assessing user and Catalogue, to the
   expected ids, Attempt, scores and Substitutability. An Alternative without a product has none. A batch's keys share
   one assessment time.
-- `AlternativeFeedbackServiceImpl`: Weld + Mockito, the DAO mocked.
+- `FeedbackOnAlternativeServiceImpl`: Mockito, as `BasketAssessmentServiceImplTest`, the DAOs mocked and a real
+  `FeedbackKeyService` issuing and opening the keys.
   - The stored fields come from the key and the lookup.
   - A blank comment becomes `null`; 1000 characters pass and 1001 fail.
-  - A missing key or vote; a service account.
+  - A missing key or vote; a service account; a key of another Catalogue.
   - A removed product gives a `null` key.
   - For an existing vote: the same vote and comment change nothing; another vote, another comment, or no comment
     replaces both and sets `changed_at`.
   - A lost race is applied to the winner's row.
 - DAO, through JPA: a vote persisted, found by its identity and changed; a second insert with the same identity is
   refused; the same key id with another user or another pair of products is a vote of its own.
-- `@QuarkusTest`, real DB and token exchange:
+- `@QuarkusTest` (`ProductAssessmentTest`, beside the other methods of the resource), real DB, the tokens decoded by
+  the stubbed `TokenHelper` of the other assessment tests:
   - assess, vote on an Alternative with its key, and read the row back;
   - the same request twice gives one unchanged row;
   - the opposite vote with the same key overwrites it;
   - keys of two assessments give two rows;
-  - a key used with another user's token gets `403`, as does a handoff token.
-- `OpenApiContractTest`: the new path, its request schema, and `feedbackKey` on the Alternative.
+  - a key used with another user's token gets `403`, as does a token without a Catalogue, such as a handoff token;
+  - each malformed request gets `400`, naming its input.
+- `OpenApiContractTest`: the new path, its request schema, whose votes are those of `FeedbackVote`, and `feedbackKey`
+  on the Alternative.
 
 ## Steps
 
@@ -229,7 +239,7 @@ Stop after each step for review and commit.
    - the secret passed by `catalogue-sync-e2e`.
 2. **Recording a vote:**
    - the changelog, the entity, the DAO;
-   - `FeedbackVote`, `AlternativeFeedbackService`;
+   - `FeedbackVote`, `FeedbackOnAlternativeService`;
    - the resource method and its request;
    - the OpenAPI;
    - the glossary terms **Feedback** and **Feedback Key** in `CONTEXT.md`.

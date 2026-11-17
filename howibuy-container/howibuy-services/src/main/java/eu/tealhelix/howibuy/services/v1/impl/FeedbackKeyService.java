@@ -5,11 +5,11 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import java.nio.ByteBuffer;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -23,6 +23,7 @@ import eu.tealhelix.common.types.authorization.NotAuthorizedException;
 import eu.tealhelix.common.types.validation.BadInputValueException;
 import eu.tealhelix.common.v1.types.UserId;
 import eu.tealhelix.howibuy.services.model.AlternativeOffer;
+import eu.tealhelix.howibuy.services.model.FeedbackKeyContent;
 import eu.tealhelix.howibuy.services.model.ImmutableAlternativeOffer;
 import eu.tealhelix.howibuy.v1.types.impl.ArchetypeProductIdImpl;
 import eu.tealhelix.howibuy.v1.types.impl.RetailerProductIdImpl;
@@ -73,6 +74,7 @@ public class FeedbackKeyService {
 	private final DateTimeService dateTimeService;
 	private final SecretKeySpec secret;
 	private final long keyValidityInSeconds;
+	private final SecureRandom random = new SecureRandom();
 
 	@Inject
 	public FeedbackKeyService(
@@ -80,8 +82,10 @@ public class FeedbackKeyService {
 			@ConfigProperty(name = KEY_SECRET_KEY) String keySecret,
 			@ConfigProperty(name = KEY_VALIDITY_KEY) long keyValidityInSeconds
 	) {
-		this.dateTimeService = dateTimeService;
+		// the secret is checked before the object is constructed, so that a bad one leaves no partly built object behind
 		this.secret = new SecretKeySpec(decodeSecret(keySecret), MAC_ALGORITHM);
+		super();
+		this.dateTimeService = dateTimeService;
 		this.keyValidityInSeconds = keyValidityInSeconds;
 	}
 
@@ -103,7 +107,7 @@ public class FeedbackKeyService {
 	public String issue(UserId userId, CatalogueId catalogueId, AlternativeOffer offer) {
 		var key = ByteBuffer.allocate(KEY_BYTES)
 				.put(VERSION)
-				.putInt(ThreadLocalRandom.current().nextInt());
+				.putInt(random.nextInt());
 		putUuid(key, offer.getScannedProductId().asUuid());
 		putUuid(key, offer.getReferenceProductId().asUuid());
 		putUuid(key, offer.getAlternativeArchetypeId().asUuid());

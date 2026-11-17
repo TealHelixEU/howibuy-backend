@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.time.DayOfWeek;
+
 import eu.tealhelix.common.types.validation.BadInputValueException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -38,6 +40,36 @@ class RequestValuesHelperTest {
 
 		assertEquals("id", e.getInputName());
 		assertEquals("It must be a UUID", e.getHint());
+	}
+
+	@Test
+	void enumConstantConvertsTheNameOfAConstant() {
+		assertEquals(DayOfWeek.MONDAY, RequestValuesHelper.enumConstant("day", "MONDAY", DayOfWeek.class));
+	}
+
+	@ParameterizedTest
+	@NullAndEmptySource
+	void enumConstantTakesMissingTextForNull(String value) {
+		assertNull(RequestValuesHelper.enumConstant("day", value, DayOfWeek.class));
+	}
+
+	@Test
+	void enumConstantRefusesANameOfNoConstantHintingTheConstants() {
+		var e = assertThrows(BadInputValueException.class, () -> RequestValuesHelper.enumConstant("day", "Monday", DayOfWeek.class));
+
+		assertEquals("day", e.getInputName());
+		assertEquals("It must be one of MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY", e.getHint());
+	}
+
+	/**
+	 * A resource that takes only some of the constants hints those.
+	 */
+	@Test
+	void enumConstantRefusesANameOfNoConstantWithTheHintGiven() {
+		var e = assertThrows(BadInputValueException.class, () -> RequestValuesHelper.enumConstant("day", "Monday", DayOfWeek.class, "It must be a weekday"));
+
+		assertEquals("day", e.getInputName());
+		assertEquals("It must be a weekday", e.getHint());
 	}
 
 	@Test

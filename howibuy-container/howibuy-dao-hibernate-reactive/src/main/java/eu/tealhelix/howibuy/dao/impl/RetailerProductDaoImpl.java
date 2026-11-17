@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -13,12 +14,17 @@ import jakarta.enterprise.context.ApplicationScoped;
 
 import eu.tealhelix.catalogue.v1.model.Listing;
 import eu.tealhelix.catalogue.v1.model.ProductChange;
+import eu.tealhelix.catalogue.v1.types.ProductKey;
+import eu.tealhelix.catalogue.v1.types.impl.ProductKeyImpl;
+import eu.tealhelix.common.dao.reactive.ReactivePersistenceContext;
 import eu.tealhelix.common.dao.reactive.ReactivePersistenceTxContext;
 import eu.tealhelix.howibuy.dao.RetailerProductDao;
 import eu.tealhelix.howibuy.dao.jpa.ListingEntity;
 import eu.tealhelix.howibuy.dao.jpa.RetailerProductEntity;
 import eu.tealhelix.howibuy.dao.jpa.RetailerProductEntity_;
 import eu.tealhelix.howibuy.dao.jpa.RetailerProductNameEntity;
+import eu.tealhelix.howibuy.v1.types.RetailerProductId;
+import eu.tealhelix.howibuy.v1.types.impl.RetailerProductIdImpl;
 import io.smallrye.mutiny.Uni;
 
 @ApplicationScoped
@@ -52,6 +58,20 @@ public class RetailerProductDaoImpl implements RetailerProductDao {
 			}
 			return tx.removeAll(removed.toArray()).chain(() -> tx.persistAll(created.toArray()));
 		});
+	}
+
+	@Override
+	public Uni<Map<RetailerProductId, ProductKey>> findProductKeys(ReactivePersistenceContext em, Set<RetailerProductId> productIds) {
+		var cb = em.getCriteriaBuilder();
+		var q = cb.createTupleQuery();
+		var product = q.from(RetailerProductEntity.class);
+		var id = product.get(RetailerProductEntity_.id);
+		var productKey = product.get(RetailerProductEntity_.productKey);
+		q.select(cb.tuple(id, productKey));
+		q.where(id.in(productIds.stream().map(RetailerProductId::asUuid).toList()));
+		return em.createQuery(q).getResultList().map(rows -> rows.stream().collect(Collectors.toMap(
+				row -> (RetailerProductId) new RetailerProductIdImpl(row.get(id).toString()),
+				row -> (ProductKey) new ProductKeyImpl(row.get(productKey)))));
 	}
 
 	/**

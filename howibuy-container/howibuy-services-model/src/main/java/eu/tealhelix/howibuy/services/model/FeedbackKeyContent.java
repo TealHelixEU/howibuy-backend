@@ -1,6 +1,4 @@
-package eu.tealhelix.howibuy.services.v1.impl;
-
-import eu.tealhelix.howibuy.services.model.AlternativeOffer;
+package eu.tealhelix.howibuy.services.model;
 
 /**
  * What a Feedback Key holds: an id of its own and the offer it was issued for.

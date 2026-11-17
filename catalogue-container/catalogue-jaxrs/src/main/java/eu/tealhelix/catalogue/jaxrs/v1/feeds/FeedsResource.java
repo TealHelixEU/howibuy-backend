@@ -5,13 +5,11 @@ import static eu.tealhelix.catalogue.jaxrs.v1.CatalogueOpenApiTagNames.FEEDS_DES
 import static eu.tealhelix.common.utils.UniComprehensions.forcm;
 import static eu.tealhelix.common.web.CommonOpenApiConstants.BEARER_AUTH;
 import static eu.tealhelix.common.web.CommonOpenApiConstants.UNAUTHENTICATED;
-import static eu.tealhelix.common.web.RequestValuesHelper.nullable;
+import static eu.tealhelix.common.web.RequestValuesHelper.enumConstant;
 import static eu.tealhelix.common.web.RequestValuesHelper.required;
 import static eu.tealhelix.common.web.RequestValuesHelper.uuid;
 
 import java.io.InputStream;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -33,7 +31,6 @@ import eu.tealhelix.catalogue.services.v1.types.FeedWithRuns;
 import eu.tealhelix.catalogue.v1.types.FeedType;
 import eu.tealhelix.catalogue.v1.types.impl.CatalogueIdImpl;
 import eu.tealhelix.catalogue.v1.types.impl.FeedIdImpl;
-import eu.tealhelix.common.types.validation.BadInputValueException;
 import eu.tealhelix.common.web.exceptionmap.SingleMessageResponse;
 import io.smallrye.mutiny.Uni;
 import org.eclipse.microprofile.openapi.annotations.Operation;
@@ -80,7 +77,7 @@ public class FeedsResource {
 			@RequestBody(description = "The Feed.", required = true)
 			InputStream body
 	) {
-		var feedType = feedType(type);
+		var feedType = enumConstant("type", type, FeedType.class);
 		return accepted(uriInfo, feedService.receiveForActiveCatalogues(CurrentUser.of(securityContext), feedType, body));
 	}
 
@@ -112,7 +109,7 @@ public class FeedsResource {
 			@RequestBody(description = "The Feed.", required = true)
 			InputStream body
 	) {
-		var feedType = feedType(type);
+		var feedType = enumConstant("type", type, FeedType.class);
 		return accepted(uriInfo, feedService.receive(CurrentUser.of(securityContext), new CatalogueIdImpl(catalogueId), feedType, body));
 	}
 
@@ -142,20 +139,6 @@ public class FeedsResource {
 	private static Response accepted(UriInfo uriInfo, FeedWithRuns received) {
 		var feedUrl = uriInfo.getBaseUriBuilder().path(FeedsResource.class).path(received.feed().getId().asString()).build();
 		return Response.accepted(toDto(received)).location(feedUrl).build();
-	}
-
-	/**
-	 * @return The type named, or {@code null} when the name is missing
-	 */
-	private static FeedType feedType(String type) {
-		return nullable(type, name -> {
-			try {
-				return FeedType.valueOf(name);
-			} catch (IllegalArgumentException e) {
-				String allowedValues = Stream.of(FeedType.values()).map(Enum::name).collect(Collectors.joining(", "));
-				throw BadInputValueException.fromInputNameAndHint("type", "It must be one of " + allowedValues);
-			}
-		});
 	}
 
 	private static FeedDto toDto(FeedWithRuns received) {

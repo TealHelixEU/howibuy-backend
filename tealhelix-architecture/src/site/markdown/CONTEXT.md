@@ -175,6 +175,19 @@ not empty, so up to three per assessment, the closest degree of Substitutability
 better it is is always told on the scientific Overall Score, the only one guaranteed to improve.
 _Avoid_: substitute, suggestion, recommendation (that is the answer as a whole), swap, replacement
 
+**Feedback**:
+A user's vote on an Alternative they were offered, Useful or Not useful, with what they said of it,
+if anything. It is given with the Alternative's Feedback Key, and a user has one Feedback per key:
+the latest they gave with it. Kept with the offer the key names, for research; never read back
+through the API.
+_Avoid_: rating, review, like
+
+**Feedback Key**:
+The opaque string, signed by HowiBuy, that each Alternative with a product carries. It names what
+was offered and when; its signature binds it to the user and the Catalogue of the assessment. Every
+assessment issues new ones, and each is accepted for a limited time after the assessment.
+_Avoid_: token (that is what authenticates a request), ticket (that opens a handoff session)
+
 ## Basket Assessment
 
 The part of HowiBuy that judges a user's basket as a whole rather than product by product, and rewards the user for

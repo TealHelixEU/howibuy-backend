@@ -3,6 +3,7 @@ package eu.tealhelix.howibuy.jaxrs.v1.assessment;
 import static eu.tealhelix.common.web.CommonOpenApiConstants.BEARER_AUTH;
 import static eu.tealhelix.common.web.CommonOpenApiConstants.UNAUTHENTICATED;
 import static eu.tealhelix.common.web.JaxRsUtils.currentUser;
+import static eu.tealhelix.common.web.RequestValuesHelper.enumConstant;
 import static eu.tealhelix.common.web.RequestValuesHelper.nullable;
 import static eu.tealhelix.common.web.RequestValuesHelper.required;
 import static eu.tealhelix.howibuy.jaxrs.authentication.RequestCatalogue.requireCatalogue;
@@ -20,8 +21,10 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 
 import eu.tealhelix.catalogue.v1.types.impl.ProductKeyImpl;
+import eu.tealhelix.howibuy.services.v1.FeedbackOnAlternativeService;
 import eu.tealhelix.howibuy.services.v1.ProductAssessmentService;
 import eu.tealhelix.howibuy.v1.model.ProductAssessmentOutcome;
+import eu.tealhelix.howibuy.v1.types.FeedbackVote;
 import io.smallrye.mutiny.Uni;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
@@ -38,8 +41,14 @@ public class ProductAssessmentResource {
 	private static final String LOOKUP = "The products are looked up by their keys among the products of the Retailer of the Catalogue that the token names, whether or not they are listed in it, and each one is identified by its Classification. ";
 	private static final String RECOMMENDATION = "Each answer says whether there is something better to buy in place of the product and, when there is, names up to three alternatives, one for each degree of substitutability at which the Catalogue stocks something better, the closest first: each a product of the Catalogue that may stand in for it and scores higher on the scientific weighting of the sustainability dimensions, picked at random in favour of the user's own weighting, and the same each time the user assesses the same product. The outcome's `type` says whether the product could be assessed at all; the recommendation and the alternatives are filled in only when it could.";
 
+	private static final String FEEDBACK_FORBIDDEN = "The token is not one of the token exchange, so it names no Catalogue; a service account presented it; or the Feedback Key was not issued to this user in this Catalogue, or was altered. Nothing was recorded.";
+	private static final String BAD_FEEDBACK = "The request could not be read; it lacks the Feedback Key or the vote; the vote is neither USEFUL nor NOT_USEFUL; the comment is too long; or the key is malformed or has expired. Nothing was recorded.";
+
 	@Inject
 	ProductAssessmentService productAssessmentService;
+
+	@Inject
+	FeedbackOnAlternativeService feedbackOnAlternativeService;
 
 	@Operation(
 			summary = "Assess one product",
@@ -76,5 +85,22 @@ public class ProductAssessmentResource {
 		return Uni.createFrom().item(() -> required("body", request))
 				.flatMap(body -> productAssessmentService.assessMultipleProductsSync(user, catalogueId, AssessmentRequests.productKeys(body.productKeys()), body.language()))
 				.map(MultiProductAssessmentResponse::new);
+	}
+
+	@Operation(
+			summary = "Vote on an alternative",
+			description = "Records whether the user finds an alternative that an assessment offered them useful, with what they said of it, if anything. The vote is sent with the `feedbackKey` the alternative came with, with a token of the same user in the same Catalogue as the assessment's, while the key is valid. **The latest request with a key wins, vote and comment together**: a request without a comment removes the one an earlier request with the same key left, and a request that repeats the recorded vote and comment changes nothing, so a request may be retried. Every assessment hands out new keys, so the votes on an alternative offered by different assessments are all kept. The votes are not read back through this API.")
+	@APIResponse(responseCode = "204", description = "The vote was recorded, or it repeated the one recorded with the key.")
+	@APIResponse(responseCode = "400", description = BAD_FEEDBACK)
+	@APIResponse(responseCode = "401", description = UNAUTHENTICATED)
+	@APIResponse(responseCode = "403", description = FEEDBACK_FORBIDDEN)
+	@POST
+	@Path("feedback")
+	@Consumes(MediaType.APPLICATION_JSON)
+	public Uni<Void> recordFeedback(@Context ContainerRequestContext crc, FeedbackOnAlternativeRequest request) {
+		var user = currentUser(crc);
+		var catalogueId = requireCatalogue(crc);
+		return Uni.createFrom().item(() -> required("body", request))
+				.flatMap(body -> feedbackOnAlternativeService.recordFeedback(user, catalogueId, body.feedbackKey(), enumConstant("vote", body.vote(), FeedbackVote.class), body.comment()));
 	}
 }
