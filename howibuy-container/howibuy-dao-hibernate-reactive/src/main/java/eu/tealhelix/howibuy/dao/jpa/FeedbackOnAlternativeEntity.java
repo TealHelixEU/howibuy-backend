@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 import eu.tealhelix.howibuy.v1.types.FeedbackVote;
+import eu.tealhelix.howibuy.v1.types.ScoredSustainabilityDimension;
 
 @Entity
 @Table(name = "TH_FEEDBACK_ON_ALTERNATIVE")
@@ -48,6 +49,10 @@ public class FeedbackOnAlternativeEntity {
 
 	@Column(name = "substitutability")
 	private short substitutability;
+
+	@Column(name = "most_improved_dimension")
+	@Enumerated(STRING)
+	private ScoredSustainabilityDimension mostImprovedDimension;
 
 	@Column(name = "reference_overall_score")
 	private double referenceOverallScore;
@@ -160,6 +165,14 @@ public class FeedbackOnAlternativeEntity {
 
 	public void setSubstitutability(short substitutability) {
 		this.substitutability = substitutability;
+	}
+
+	public ScoredSustainabilityDimension getMostImprovedDimension() {
+		return mostImprovedDimension;
+	}
+
+	public void setMostImprovedDimension(ScoredSustainabilityDimension mostImprovedDimension) {
+		this.mostImprovedDimension = mostImprovedDimension;
 	}
 
 	public double getReferenceOverallScore() {

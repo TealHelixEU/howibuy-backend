@@ -181,6 +181,7 @@ public class ProductAssessmentServiceImpl implements ProductAssessmentService {
 				.compassAttemptId(assessment.compassAttemptId())
 				.assessedAt(assessment.assessedAt())
 				.substitutability(alternative.getSubstitutability())
+				.mostImprovedDimension(alternative.getMostImprovedDimension())
 				.referenceOverallScore(outcome.getReferenceOverallScore())
 				.alternativeOverallScore(alternative.getOverallScore())
 				.build();

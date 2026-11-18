@@ -6,6 +6,7 @@ import java.util.UUID;
 import eu.tealhelix.common.types.Nullable;
 import eu.tealhelix.howibuy.v1.types.ArchetypeProductId;
 import eu.tealhelix.howibuy.v1.types.RetailerProductId;
+import eu.tealhelix.howibuy.v1.types.ScoredSustainabilityDimension;
 import org.immutables.value.Value;
 
 /**
@@ -50,6 +51,11 @@ public interface AlternativeOffer {
 	 * The degree of Substitutability of the Alternative: 5, 4 or 3.
 	 */
 	int getSubstitutability();
+
+	/**
+	 * The dimension the Alternative improves most on the Reference Product, the one its Explanation named.
+	 */
+	ScoredSustainabilityDimension getMostImprovedDimension();
 
 	/**
 	 * The scientific Overall Score of the Reference Product.

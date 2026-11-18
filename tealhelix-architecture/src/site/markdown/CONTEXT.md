@@ -198,8 +198,9 @@ _Avoid_: rating, review, like
 
 **Feedback Key**:
 The opaque string, signed by HowiBuy, that each Alternative with a product carries. It names what
-was offered and when; its signature binds it to the user and the Catalogue of the assessment. Every
-assessment issues new ones, and each is accepted for a limited time after the assessment.
+was offered, its Most Improved Dimension, and when; its signature binds it to the user and the
+Catalogue of the assessment. Every assessment issues new ones, and each is accepted for a limited
+time after the assessment.
 _Avoid_: token (that is what authenticates a request), ticket (that opens a handoff session)
 
 ## Basket Assessment

@@ -289,6 +289,7 @@ public class ProductAssessmentTest {
 		assertEquals(archetypes.better(), offer.getAlternativeArchetypeId());
 		assertEquals(fixtures.productId("kefir"), offer.getAlternativeProductId().asString());
 		assertEquals(archetypes.substitutability(), offer.getSubstitutability());
+		assertEquals(archetypes.mostImprovedDimension(), offer.getMostImprovedDimension());
 		assertEquals(scientificOverallScoreOf(archetypes.reference()), offer.getReferenceOverallScore(), KEY_SCORE_TOLERANCE);
 		assertEquals(scientificOverallScoreOf(archetypes.better()), offer.getAlternativeOverallScore(), KEY_SCORE_TOLERANCE);
 	}
@@ -308,6 +309,7 @@ public class ProductAssessmentTest {
 		assertEquals(fixtures.productId("kefir") + "|kefir|" + archetypes.better().asString(),
 				ofTheOnlyFeedback("alternative_retailer_product_id, alternative_product_key, alternative_archetype_product_id"));
 		assertEquals(String.valueOf(archetypes.substitutability()), ofTheOnlyFeedback("substitutability"));
+		assertEquals(archetypes.mostImprovedDimension().name(), ofTheOnlyFeedback("most_improved_dimension"));
 		assertEquals(scientificOverallScoreOf(archetypes.reference()), Double.parseDouble(ofTheOnlyFeedback("reference_overall_score")), KEY_SCORE_TOLERANCE);
 		assertEquals(scientificOverallScoreOf(archetypes.better()), Double.parseDouble(ofTheOnlyFeedback("alternative_overall_score")), KEY_SCORE_TOLERANCE);
 		assertEquals("null", ofTheOnlyFeedback("compass_attempt_id"), "the shopper has no compass attempt");

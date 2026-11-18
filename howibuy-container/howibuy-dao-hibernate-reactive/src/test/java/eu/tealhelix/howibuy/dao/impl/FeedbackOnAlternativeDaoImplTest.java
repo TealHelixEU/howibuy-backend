@@ -3,6 +3,7 @@ package eu.tealhelix.howibuy.dao.impl;
 import static eu.tealhelix.common.test.testcontainers.DockerImageNames.POSTGRES_IMAGE;
 import static eu.tealhelix.howibuy.dao.impl.TestEntities.catalogue;
 import static eu.tealhelix.howibuy.dao.impl.TestEntities.retailer;
+import static eu.tealhelix.howibuy.v1.types.ScoredSustainabilityDimension.ANIMAL_WELFARE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -110,8 +111,8 @@ public class FeedbackOnAlternativeDaoImplTest {
 		store(new ReactivePersistenceContextFactoryImpl(sessionFactory), sut, feedback(USER, key(KEY_ID, YOGHURT, KEFIR), FeedbackVote.USEFUL, "Tastes the same"));
 
 		var stored = database.rows("SELECT id, user_profile_id, catalogue_id, feedback_key_id, scanned_retailer_product_id, scanned_product_key, reference_archetype_product_id, "
-				+ "alternative_retailer_product_id, alternative_product_key, alternative_archetype_product_id, substitutability, reference_overall_score, "
-				+ "alternative_overall_score, compass_attempt_id, assessed_at, recorded_at, changed_at, vote, comment FROM TH_FEEDBACK_ON_ALTERNATIVE");
+				+ "alternative_retailer_product_id, alternative_product_key, alternative_archetype_product_id, substitutability, most_improved_dimension, "
+				+ "reference_overall_score, alternative_overall_score, compass_attempt_id, assessed_at, recorded_at, changed_at, vote, comment FROM TH_FEEDBACK_ON_ALTERNATIVE");
 		assertEquals(1, stored.size());
 		var row = stored.getFirst();
 		assertEquals(USER, row.get("user_profile_id"));
@@ -124,6 +125,7 @@ public class FeedbackOnAlternativeDaoImplTest {
 		assertEquals("kefir-key", row.get("alternative_product_key"));
 		assertEquals(KEFIR_ARCHETYPE, row.get("alternative_archetype_product_id"));
 		assertEquals(4, ((Number) row.get("substitutability")).intValue());
+		assertEquals("ANIMAL_WELFARE", row.get("most_improved_dimension"));
 		assertEquals(0.25, row.get("reference_overall_score"));
 		assertEquals(0.75, row.get("alternative_overall_score"));
 		assertEquals(ATTEMPT, row.get("compass_attempt_id"));
@@ -294,6 +296,7 @@ public class FeedbackOnAlternativeDaoImplTest {
 				.compassAttemptId(ATTEMPT)
 				.assessedAt(ASSESSED_AT)
 				.substitutability(4)
+				.mostImprovedDimension(ANIMAL_WELFARE)
 				.referenceOverallScore(0.25)
 				.alternativeOverallScore(0.75)
 				.build();

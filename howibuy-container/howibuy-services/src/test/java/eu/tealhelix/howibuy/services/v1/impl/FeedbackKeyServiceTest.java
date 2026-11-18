@@ -1,15 +1,22 @@
 package eu.tealhelix.howibuy.services.v1.impl;
 
+import static eu.tealhelix.howibuy.v1.types.ScoredSustainabilityDimension.SOCIO_ECONOMIC;
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.security.GeneralSecurityException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.UUID;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 import eu.tealhelix.catalogue.v1.types.CatalogueId;
 import eu.tealhelix.catalogue.v1.types.impl.CatalogueIdImpl;
@@ -20,11 +27,15 @@ import eu.tealhelix.common.v1.types.UserId;
 import eu.tealhelix.common.v1.types.impl.UserIdImpl;
 import eu.tealhelix.howibuy.services.model.AlternativeOffer;
 import eu.tealhelix.howibuy.services.model.ImmutableAlternativeOffer;
+import eu.tealhelix.howibuy.v1.types.ScoredSustainabilityDimension;
 import eu.tealhelix.howibuy.v1.types.impl.ArchetypeProductIdImpl;
 import eu.tealhelix.howibuy.v1.types.impl.RetailerProductIdImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
@@ -51,6 +62,7 @@ class FeedbackKeyServiceTest {
 			.compassAttemptId(ATTEMPT)
 			.assessedAt(ASSESSED_AT)
 			.substitutability(4)
+			.mostImprovedDimension(SOCIO_ECONOMIC)
 			.referenceOverallScore(0.612374)
 			.alternativeOverallScore(0.834119)
 			.build();
@@ -76,6 +88,7 @@ class FeedbackKeyServiceTest {
 		assertEquals(ATTEMPT, offer.getCompassAttemptId());
 		assertEquals(ASSESSED_AT, offer.getAssessedAt());
 		assertEquals(4, offer.getSubstitutability());
+		assertEquals(SOCIO_ECONOMIC, offer.getMostImprovedDimension());
 		assertEquals(0.612374, offer.getReferenceOverallScore(), SCORE_TOLERANCE);
 		assertEquals(0.834119, offer.getAlternativeOverallScore(), SCORE_TOLERANCE);
 	}
@@ -102,6 +115,76 @@ class FeedbackKeyServiceTest {
 	void aScoreOutsideZeroToOneIsRefusedAtIssue(double score) {
 		assertThrows(IllegalArgumentException.class, () -> sut.issue(USER, CATALOGUE, ImmutableAlternativeOffer.copyOf(OFFER).withReferenceOverallScore(score)));
 		assertThrows(IllegalArgumentException.class, () -> sut.issue(USER, CATALOGUE, ImmutableAlternativeOffer.copyOf(OFFER).withAlternativeOverallScore(score)));
+	}
+
+	/**
+	 * The Substitutability and the Most Improved Dimension share a byte, so every dimension is tried with every degree.
+	 */
+	@ParameterizedTest
+	@MethodSource("everyDimensionAtEveryDegree")
+	void everyMostImprovedDimensionSurvivesIssueAndOpenWithEverySubstitutability(ScoredSustainabilityDimension dimension, int substitutability) {
+		var offer = sut.open(USER, CATALOGUE, sut.issue(USER, CATALOGUE, ImmutableAlternativeOffer.copyOf(OFFER)
+				.withSubstitutability(substitutability)
+				.withMostImprovedDimension(dimension))).offer();
+
+		assertEquals(substitutability, offer.getSubstitutability());
+		assertEquals(dimension, offer.getMostImprovedDimension());
+	}
+
+	static Stream<Arguments> everyDimensionAtEveryDegree() {
+		return Stream.of(ScoredSustainabilityDimension.values())
+				.flatMap(dimension -> IntStream.of(5, 4, 3).mapToObj(substitutability -> Arguments.of(dimension, substitutability)));
+	}
+
+	/**
+	 * Byte 89 holds the Substitutability in its high nibble and the code of the Most Improved Dimension in its low one,
+	 * so that a hex dump reads both. The codes are those of the format, whatever the order of the enum.
+	 */
+	@ParameterizedTest
+	@CsvSource({
+			"ENVIRONMENT,    0x51",
+			"ANIMAL_WELFARE, 0x52",
+			"SOCIO_ECONOMIC, 0x53",
+			"HEALTH,         0x54",
+	})
+	void byte89HoldsTheSubstitutabilityAndTheCodeOfTheMostImprovedDimension(ScoredSustainabilityDimension dimension, int expected) {
+		var bytes = Base64.getUrlDecoder().decode(sut.issue(USER, CATALOGUE, ImmutableAlternativeOffer.copyOf(OFFER)
+				.withSubstitutability(5)
+				.withMostImprovedDimension(dimension)));
+
+		assertEquals((byte) expected, bytes[89]);
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = {0, 15})
+	void aSubstitutabilityThatFitsFourBitsSurvives(int substitutability) {
+		var offer = sut.open(USER, CATALOGUE, sut.issue(USER, CATALOGUE, ImmutableAlternativeOffer.copyOf(OFFER).withSubstitutability(substitutability))).offer();
+
+		assertEquals(substitutability, offer.getSubstitutability());
+		assertEquals(SOCIO_ECONOMIC, offer.getMostImprovedDimension());
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = {-1, 16})
+	void aSubstitutabilityThatDoesNotFitFourBitsIsRefusedAtIssue(int substitutability) {
+		assertThrows(IllegalArgumentException.class, () -> sut.issue(USER, CATALOGUE, ImmutableAlternativeOffer.copyOf(OFFER).withSubstitutability(substitutability)));
+	}
+
+	/**
+	 * Only HowiBuy signs keys, so an unknown dimension under a valid signature is a bug of HowiBuy, not the caller's
+	 * mistake. The test signs the changed key again with its own secret.
+	 */
+	@ParameterizedTest
+	@ValueSource(ints = {0, 5})
+	void aSignedKeyThatNamesNoKnownDimensionFailsAsABugOfHowiBuy(int code) throws GeneralSecurityException {
+		var bytes = Base64.getUrlDecoder().decode(sut.issue(USER, CATALOGUE, OFFER));
+		bytes[89] = (byte) (bytes[89] & 0xF0 | code);
+		signAgain(bytes, USER, CATALOGUE);
+		var key = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+
+		var e = assertThrows(IllegalStateException.class, () -> sut.open(USER, CATALOGUE, key));
+
+		assertTrue(e.getMessage().endsWith("no known Most Improved Dimension, code: " + code), e.getMessage());
 	}
 
 	/**
@@ -212,6 +295,20 @@ class FeedbackKeyServiceTest {
 			"not base64url!"})
 	void aSecretOfFewerThan32BytesOrNotBase64urlIsRefused(String secret) {
 		assertThrows(IllegalArgumentException.class, () -> new FeedbackKeyService(clock, secret, VALIDITY_IN_SECONDS));
+	}
+
+	/**
+	 * Signs the first 94 bytes of a key into its last 16 as {@link FeedbackKeyService} does, with the test's secret.
+	 */
+	private static void signAgain(byte[] key, UserId userId, CatalogueId catalogueId) throws GeneralSecurityException {
+		var mac = Mac.getInstance("HmacSHA256");
+		mac.init(new SecretKeySpec(Base64.getUrlDecoder().decode(SECRET), "HmacSHA256"));
+		mac.update(key, 0, 94);
+		mac.update(userId.asString().getBytes(UTF_8));
+		mac.update((byte) 0);
+		mac.update(catalogueId.asString().getBytes(UTF_8));
+		mac.update((byte) 0);
+		System.arraycopy(mac.doFinal(), 0, key, 94, 16);
 	}
 
 	private static final class StoppedClock implements DateTimeService {

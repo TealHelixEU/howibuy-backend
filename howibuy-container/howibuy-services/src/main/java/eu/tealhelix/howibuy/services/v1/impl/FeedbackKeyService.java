@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.UUID;
+import java.util.stream.Stream;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -25,6 +26,7 @@ import eu.tealhelix.common.v1.types.UserId;
 import eu.tealhelix.howibuy.services.model.AlternativeOffer;
 import eu.tealhelix.howibuy.services.model.FeedbackKeyContent;
 import eu.tealhelix.howibuy.services.model.ImmutableAlternativeOffer;
+import eu.tealhelix.howibuy.v1.types.ScoredSustainabilityDimension;
 import eu.tealhelix.howibuy.v1.types.impl.ArchetypeProductIdImpl;
 import eu.tealhelix.howibuy.v1.types.impl.RetailerProductIdImpl;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -44,11 +46,15 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
  * 53     16    The Alternative's product
  * 69     16    The compass attempt, all zeros for none
  * 85      4    When the assessment was made, epoch seconds, unsigned
- * 89      1    The Substitutability
+ * 89      1    The Substitutability (bits 7–4) and the code of the Most Improved Dimension (bits 3–0)
  * 90      2    The Reference Product's scientific Overall Score, round(score × 65535), unsigned
  * 92      2    The Alternative's scientific Overall Score, the same way
  * 94     16    The signature
  * </pre>
+ * The Most Improved Dimension has a code fixed by the format, not by the order of the enum: 1 {@code ENVIRONMENT},
+ * 2 {@code ANIMAL_WELFARE}, 3 {@code SOCIO_ECONOMIC}, 4 {@code HEALTH}. Code 0 is unused, so that a dimension left out
+ * never reads back as one.
+ * <p>
  * The signature also covers the user and the Catalogue the key was issued to, which the key does not carry, so a key
  * opens only for them. The key is signed, not encrypted: whoever holds it can read the ids in it.
  */
@@ -102,7 +108,7 @@ public class FeedbackKeyService {
 	 * @param catalogueId The Catalogue the user was assessing in
 	 * @param offer       The offered Alternative
 	 * @return A new key for the offer, with an id of its own
-	 * @throws IllegalArgumentException When a score is outside [0, 1]
+	 * @throws IllegalArgumentException When a score is outside [0, 1], or the Substitutability outside [0, 15]
 	 */
 	public String issue(UserId userId, CatalogueId catalogueId, AlternativeOffer offer) {
 		var key = ByteBuffer.allocate(KEY_BYTES)
@@ -114,7 +120,7 @@ public class FeedbackKeyService {
 		putUuid(key, offer.getAlternativeProductId().asUuid());
 		putUuid(key, offer.getCompassAttemptId() == null ? NO_ATTEMPT : offer.getCompassAttemptId());
 		key.putInt((int) offer.getAssessedAt().getEpochSecond())
-				.put((byte) offer.getSubstitutability())
+				.put(substitutabilityAndDimension(offer))
 				.putShort(fixedPoint(offer.getReferenceOverallScore()))
 				.putShort(fixedPoint(offer.getAlternativeOverallScore()))
 				.put(signature(key.array(), userId, catalogueId));
@@ -128,6 +134,7 @@ public class FeedbackKeyService {
 	 * @return The key's id and the offer it was issued for
 	 * @throws BadInputValueException When the key is malformed or has expired
 	 * @throws NotAuthorizedException When the key was not issued to this user in this Catalogue, or was changed
+	 * @throws IllegalStateException  When a key that HowiBuy signed names no known Most Improved Dimension, a bug
 	 */
 	public FeedbackKeyContent open(UserId userId, CatalogueId catalogueId, String feedbackKey) {
 		var bytes = decodeKey(feedbackKey);
@@ -137,14 +144,17 @@ public class FeedbackKeyService {
 
 		var key = ByteBuffer.wrap(bytes, 1, RECORD_BYTES - 1);
 		int id = key.getInt();
-		var offer = ImmutableAlternativeOffer.builder()
+		var builder = ImmutableAlternativeOffer.builder()
 				.scannedProductId(new RetailerProductIdImpl(getUuid(key).toString()))
 				.referenceProductId(new ArchetypeProductIdImpl(getUuid(key).toString()))
 				.alternativeArchetypeId(new ArchetypeProductIdImpl(getUuid(key).toString()))
 				.alternativeProductId(new RetailerProductIdImpl(getUuid(key).toString()))
 				.compassAttemptId(attemptId(getUuid(key)))
-				.assessedAt(Instant.ofEpochSecond(Integer.toUnsignedLong(key.getInt())))
-				.substitutability(Byte.toUnsignedInt(key.get()))
+				.assessedAt(Instant.ofEpochSecond(Integer.toUnsignedLong(key.getInt())));
+		int substitutabilityAndDimension = Byte.toUnsignedInt(key.get());
+		var offer = builder
+				.substitutability(substitutabilityAndDimension >>> 4)
+				.mostImprovedDimension(dimensionOf(substitutabilityAndDimension & 0x0F))
 				.referenceOverallScore(Short.toUnsignedInt(key.getShort()) / SCORE_SCALE)
 				.alternativeOverallScore(Short.toUnsignedInt(key.getShort()) / SCORE_SCALE)
 				.build();
@@ -198,6 +208,31 @@ public class FeedbackKeyService {
 		} catch (GeneralSecurityException e) {
 			throw new IllegalStateException("Cannot sign a Feedback Key with " + MAC_ALGORITHM, e);
 		}
+	}
+
+	/**
+	 * The Substitutability in the high nibble, the code of the Most Improved Dimension in the low one.
+	 */
+	private static byte substitutabilityAndDimension(AlternativeOffer offer) {
+		int substitutability = offer.getSubstitutability();
+		if (substitutability < 0 || substitutability > 0x0F) throw new IllegalArgumentException("A Substitutability must be within [0, 15], substitutability: " + substitutability);
+		return (byte) (substitutability << 4 | codeOf(offer.getMostImprovedDimension()));
+	}
+
+	private static int codeOf(ScoredSustainabilityDimension dimension) {
+		return switch (dimension) {
+			case ENVIRONMENT -> 1;
+			case ANIMAL_WELFARE -> 2;
+			case SOCIO_ECONOMIC -> 3;
+			case HEALTH -> 4;
+		};
+	}
+
+	private static ScoredSustainabilityDimension dimensionOf(int code) {
+		return Stream.of(ScoredSustainabilityDimension.values())
+				.filter(dimension -> codeOf(dimension) == code)
+				.findFirst()
+				.orElseThrow(() -> new IllegalStateException("A signed Feedback Key names no known Most Improved Dimension, code: " + code));
 	}
 
 	private static short fixedPoint(double score) {

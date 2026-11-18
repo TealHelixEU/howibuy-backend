@@ -7,6 +7,7 @@ import static eu.tealhelix.howibuy.v1.types.ProductAssessmentOutcomeType.SUCCESS
 import static eu.tealhelix.howibuy.v1.types.RecommendationType.GOOD_ENOUGH;
 import static eu.tealhelix.howibuy.v1.types.RecommendationType.RECOMMENDED;
 import static eu.tealhelix.howibuy.v1.types.ScoredSustainabilityDimension.ANIMAL_WELFARE;
+import static eu.tealhelix.howibuy.v1.types.ScoredSustainabilityDimension.HEALTH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -294,7 +295,12 @@ public class ProductAssessmentServiceImplTest {
 		mockPersonalWeights(ATTEMPT_ID);
 		mockStockedArchetypes();
 		mockIdentification(List.of(PRODUCT), Map.of(PRODUCT, IDENTIFIED));
-		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().item(recommending(PRODUCT, KEFIR, AYRAN)));
+		var ayranForItsNutriScore = ImmutableAlternativeForProduct.copyOf(alternative(AYRAN))
+				.withMostImprovedDimension(HEALTH)
+				.withExplanation("Biggest improvement in Nutri-Score");
+		var recommendation = ImmutableProductAssessmentOutcome.copyOf(recommending(PRODUCT, KEFIR))
+				.withAlternatives(alternative(KEFIR), ayranForItsNutriScore);
+		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().item(recommendation));
 		mockListedProducts(Set.of(KEFIR.getId(), AYRAN.getId()), Map.of(KEFIR.getId(), KEFIR_LISTED, AYRAN.getId(), AYRAN_LISTED));
 		when(dateTimeService.currentTimeMillis()).thenReturn(ASSESSED_AT.toEpochMilli());
 
@@ -308,11 +314,13 @@ public class ProductAssessmentServiceImplTest {
 		assertEquals(ATTEMPT_ID, kefir.getCompassAttemptId());
 		assertEquals(ASSESSED_AT, kefir.getAssessedAt());
 		assertEquals(5, kefir.getSubstitutability());
+		assertEquals(ANIMAL_WELFARE, kefir.getMostImprovedDimension());
 		assertEquals(0.5, kefir.getReferenceOverallScore(), SCORE_TOLERANCE);
 		assertEquals(0.75, kefir.getAlternativeOverallScore(), SCORE_TOLERANCE);
 		var ayran = open(alternatives.get(1).getFeedbackKey()).offer();
 		assertEquals(AYRAN.getId(), ayran.getAlternativeArchetypeId());
 		assertEquals(AYRAN_LISTED.retailerProductId(), ayran.getAlternativeProductId());
+		assertEquals(HEALTH, ayran.getMostImprovedDimension());
 	}
 
 	@Test

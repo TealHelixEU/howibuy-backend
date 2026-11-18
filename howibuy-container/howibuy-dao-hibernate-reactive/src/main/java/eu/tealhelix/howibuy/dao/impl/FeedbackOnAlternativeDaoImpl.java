@@ -101,6 +101,7 @@ public class FeedbackOnAlternativeDaoImpl implements FeedbackOnAlternativeDao {
 		entity.setAlternativeProductKey(feedback.getAlternativeProductKey() != null ? feedback.getAlternativeProductKey().asString() : null);
 		entity.setAlternativeArchetypeProductId(offer.getAlternativeArchetypeId().asUuid());
 		entity.setSubstitutability((short) offer.getSubstitutability());
+		entity.setMostImprovedDimension(offer.getMostImprovedDimension());
 		entity.setReferenceOverallScore(offer.getReferenceOverallScore());
 		entity.setAlternativeOverallScore(offer.getAlternativeOverallScore());
 		entity.setCompassAttemptId(offer.getCompassAttemptId());

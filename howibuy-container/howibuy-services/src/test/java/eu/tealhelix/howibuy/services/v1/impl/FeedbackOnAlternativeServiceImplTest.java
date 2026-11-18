@@ -1,5 +1,6 @@
 package eu.tealhelix.howibuy.services.v1.impl;
 
+import static eu.tealhelix.howibuy.v1.types.ScoredSustainabilityDimension.HEALTH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -126,6 +127,7 @@ class FeedbackOnAlternativeServiceImplTest {
 				.compassAttemptId(UUID.fromString("7c1f0e9a-3b2d-4e5f-8a6b-9c0d1e2f3a4b"))
 				.assessedAt(ASSESSED_AT)
 				.substitutability(4)
+				.mostImprovedDimension(HEALTH)
 				.referenceOverallScore(0.612374)
 				.alternativeOverallScore(0.834119)
 				.build());
@@ -201,6 +203,7 @@ class FeedbackOnAlternativeServiceImplTest {
 		assertEquals(USER.getId(), stored.getUserId());
 		assertEquals(CATALOGUE, stored.getCatalogueId());
 		assertEquals(keyContent, stored.getKey());
+		assertEquals(HEALTH, stored.getKey().offer().getMostImprovedDimension());
 		assertEquals(YOGHURT_KEY, stored.getScannedProductKey());
 		assertEquals(KEFIR_KEY, stored.getAlternativeProductKey());
 		assertEquals(feedback(FeedbackVote.USEFUL, COMMENT), stored.getFeedback());

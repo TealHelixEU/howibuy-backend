@@ -201,7 +201,8 @@ The entry for **Alternative** says that it names its Most Improved Dimension.
   - a Substitutability of 16 is refused at issue;
   - a key with dimension code 0 or 5, re-signed in the test with the test secret, throws `IllegalStateException` when
     opened.
-- `FeedbackOnAlternativeDaoImplTest`: the dimension survives a store and a find.
+- `FeedbackOnAlternativeDaoImplTest`: the dimension is stored in its column, read back with JDBC as the other columns
+  are (the DAO finds only the vote and the comment).
 - `FeedbackOnAlternativeServiceImplTest`: the stored offer carries the dimension of the key.
 - `ProductAssessmentServiceImplTest`: the Feedback Key opens to the Alternative's dimension.
 - `ProductAssessmentTest` (`@QuarkusTest`): an Alternative carries `mostImprovedDimension` and an `explanation` in the

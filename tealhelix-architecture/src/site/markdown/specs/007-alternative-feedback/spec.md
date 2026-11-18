@@ -83,7 +83,7 @@ A fixed-width binary record, then a truncated HMAC, encoded as base64url without
 | 53     | 16    | The Alternative's retailer product id                                              |
 | 69     | 16    | The compass Attempt the personal Weighting Profile came from; all zeros if none    |
 | 85     | 4     | When the assessment was made, epoch seconds, unsigned                              |
-| 89     | 1     | The Substitutability, 5, 4 or 3                                                    |
+| 89     | 1     | The Substitutability (bits 7–4) and the Most Improved Dimension (bits 3–0)         |
 | 90     | 2     | The Reference Product's scientific Overall Score, `round(score × 65535)`, unsigned |
 | 92     | 2     | The Alternative's scientific Overall Score, the same way                           |
 | 94     | 16    | HMAC-SHA256, its first 16 bytes                                                    |
@@ -93,6 +93,10 @@ A fixed-width binary record, then a truncated HMAC, encoded as base64url without
   and that identity is what makes a repeated request "the same vote". Two keys of one user for the same pair of
   products share an id with a chance of 1 in 2³², and the later vote then replaces the earlier one.
 - The time is unsigned, good until 2106.
+- Byte 89 holds two nibbles, so that a hex dump stays readable: the Substitutability, 5, 4 or 3, and the code of the
+  Most Improved Dimension (spec 008): 1 `ENVIRONMENT`, 2 `ANIMAL_WELFARE`, 3 `SOCIO_ECONOMIC`, 4 `HEALTH`. `0x52` is
+  Substitutability 5, `ANIMAL_WELFARE`. The codes are fixed here, never taken from `ordinal()`, and 0 is unused, so
+  that a field left out never decodes to a dimension. Issuing refuses a Substitutability outside 0–15.
 - The scores are fixed point: decoded as `n / 65535`, each is within 0.00001 of the assessment's. One byte would be too
   coarse: an Alternative a little better than its Reference Product could decode to the same score. A score outside
   [0, 1] is a bug, and issuing a key throws rather than clamping it.
@@ -103,8 +107,9 @@ A fixed-width binary record, then a truncated HMAC, encoded as base64url without
 - The key is signed, not encrypted: the retailer can decode our ids. That's harmless, because it already sees our user
   id in the impersonation token.
 - Opening a key checks, in this order: the shape (`400`), the signature, compared in constant time
-  (`MessageDigest.isEqual`, `403`), the age (`400`). A key is expired when more than the configured validity has passed
-  since the assessment.
+  (`MessageDigest.isEqual`, `403`), the code of the Most Improved Dimension, the age (`400`). A key is expired when more
+  than the configured validity has passed since the assessment. An unknown code under a valid signature can come only
+  from a bug of HowiBuy, so it throws `IllegalStateException` (`500`).
 - Not a JWS. A JWS signed like our access tokens would look like one, and it would be several times as long.
 - `AlternativeOffer`, the record a key encodes, is named after the thing and lives in `howibuy-services-model` (it
   reaches the DAO). `FeedbackKeyService` (`howibuy-services`, an internal bean) has `issue(UserId, CatalogueId,
@@ -122,7 +127,8 @@ A fixed-width binary record, then a truncated HMAC, encoded as base64url without
 - `CatalogueAssortmentService.listedProducts` hands over the retailer product id beside each `ListedProduct`. The id
   stays out of `ListedProduct`, which is serialized.
 - The attempt id of `PersonalWeightsProvider.forUser` is kept, not mapped away.
-- The scores and the Substitutability are those already on the outcome and the Alternative.
+- The scores, the Substitutability and the Most Improved Dimension are those already on the outcome and the
+  Alternative.
 
 One assessment has a single assessment time, which every key of a batch shares.
 
@@ -161,8 +167,8 @@ New changelog `changelogs/v1.0.0/20261117_feedback_on_alternative.xml` in `howib
   (`INTEGER`);
 - `scanned_retailer_product_id`, `scanned_product_key` (nullable), `reference_archetype_product_id`;
 - `alternative_retailer_product_id`, `alternative_product_key` (nullable), `alternative_archetype_product_id`;
-- `substitutability` (`SMALLINT`), `reference_overall_score`, `alternative_overall_score` (`DOUBLE PRECISION`, the
-  decoded scores);
+- `substitutability` (`SMALLINT`), `most_improved_dimension` (`VARCHAR(20)`), `reference_overall_score`,
+  `alternative_overall_score` (`DOUBLE PRECISION`, the decoded scores);
 - `compass_attempt_id` (nullable);
 - `assessed_at`, `recorded_at` (the first vote), `changed_at` (the latest change, nullable);
 - `vote` (`VARCHAR`), `comment` (`VARCHAR(1000)`, nullable).
