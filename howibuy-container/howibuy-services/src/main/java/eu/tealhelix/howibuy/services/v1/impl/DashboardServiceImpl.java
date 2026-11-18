@@ -23,7 +23,7 @@ import eu.tealhelix.howibuy.services.model.XpStanding;
 import eu.tealhelix.howibuy.services.v1.DashboardService;
 import eu.tealhelix.howibuy.services.v1.basket.BadgeRules;
 import eu.tealhelix.howibuy.services.v1.basket.BasketRules;
-import eu.tealhelix.howibuy.services.v1.basket.Labels;
+import eu.tealhelix.howibuy.services.v1.labels.Labels;
 import eu.tealhelix.howibuy.v1.model.BadgeLevel;
 import eu.tealhelix.howibuy.v1.model.BadgeSeries;
 import eu.tealhelix.howibuy.v1.model.Dashboard;

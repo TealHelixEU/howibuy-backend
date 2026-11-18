@@ -1,4 +1,4 @@
-package eu.tealhelix.howibuy.services.v1.basket;
+package eu.tealhelix.howibuy.services.v1.labels;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

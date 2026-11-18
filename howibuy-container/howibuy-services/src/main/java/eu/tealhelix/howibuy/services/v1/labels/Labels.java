@@ -1,4 +1,4 @@
-package eu.tealhelix.howibuy.services.v1.basket;
+package eu.tealhelix.howibuy.services.v1.labels;
 
 import java.util.Locale;
 import java.util.PropertyResourceBundle;
@@ -11,8 +11,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * The labels of the constants of an enum, shown to the user, in a {@code .properties} resource bundle keyed by the
- * constant names. The bundle files sit in this package, one bundle per enum ({@code <Enum>Labels[_xx].properties}); the
- * root bundle holds English. The business people supply the wording. Each bundle is read through one constant of this
+ * constant names. The bundle files sit in this package, one bundle per set of labels
+ * ({@code <Name>Labels[_xx].properties}); the root bundle holds English. The business people supply the wording. Each bundle is read through one constant of this
  * class, shared by everything that shows its labels.
  * <p>
  * English stands in for a language with no bundle of its own, and for a constant a bundle does not translate, which is
