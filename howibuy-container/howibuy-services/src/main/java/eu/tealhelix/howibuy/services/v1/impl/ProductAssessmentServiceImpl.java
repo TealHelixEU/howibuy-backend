@@ -75,7 +75,7 @@ public class ProductAssessmentServiceImpl implements ProductAssessmentService {
 				personalWeightsProvider.forUser(user),
 				_ -> referenceProductIdentifier.identify(catalogueId, Set.of(productKey)),
 				(_, _) -> catalogueAssortmentService.stockedArchetypes(catalogueId),
-				(weights, identifications, stocked) -> singleProductAssessor.assessOne(user.getId(), productKey, identifications.get(productKey), weights.profile(), stocked),
+				(weights, identifications, stocked) -> singleProductAssessor.assessOne(user.getId(), productKey, identifications.get(productKey), weights.profile(), stocked, language),
 				(weights, identifications, _, outcome) -> withListedProducts(assessment(user, catalogueId, weights, identifications), language, List.of(outcome)),
 				(_, _, _, _, products) -> products.getFirst()
 		);
@@ -104,7 +104,7 @@ public class ProductAssessmentServiceImpl implements ProductAssessmentService {
 				personalWeightsProvider.forUser(user),
 				_ -> referenceProductIdentifier.identify(catalogueId, Set.copyOf(productKeys)),
 				(_, _) -> catalogueAssortmentService.stockedArchetypes(catalogueId),
-				(weights, identifications, stocked) -> assessProducts(user.getId(), productKeys, identifications, weights.profile(), stocked),
+				(weights, identifications, stocked) -> assessProducts(user.getId(), productKeys, identifications, weights.profile(), stocked, language),
 				(weights, identifications, _, outcomes) -> withListedProducts(assessment(user, catalogueId, weights, identifications), language, outcomes));
 	}
 
@@ -113,16 +113,24 @@ public class ProductAssessmentServiceImpl implements ProductAssessmentService {
 			List<ProductKey> productKeys,
 			Map<ProductKey, ProductIdentification> identifications,
 			WeightProfile personalProfile,
-			Set<ArchetypeProductId> stocked
+			Set<ArchetypeProductId> stocked,
+			String language
 	) {
 		return Multi.createFrom().iterable(productKeys)
-				.onItem().transformToUniAndConcatenate(productKey -> assessOneIsolated(userId, productKey, identifications.get(productKey), personalProfile, stocked))
+				.onItem().transformToUniAndConcatenate(productKey ->
+						assessOneIsolated(userId, productKey, identifications.get(productKey), personalProfile, stocked, language))
 				.collect().asList();
 	}
 
 	private Uni<ProductAssessmentOutcome> assessOneIsolated(
-			UserId userId, ProductKey productKey, ProductIdentification identification, WeightProfile personalProfile, Set<ArchetypeProductId> stocked) {
-		return singleProductAssessor.assessOne(userId, productKey, identification, personalProfile, stocked)
+			UserId userId,
+			ProductKey productKey,
+			ProductIdentification identification,
+			WeightProfile personalProfile,
+			Set<ArchetypeProductId> stocked,
+			String language
+	) {
+		return singleProductAssessor.assessOne(userId, productKey, identification, personalProfile, stocked, language)
 				.onFailure().recoverWithItem(failure -> {
 					LOG.error("Unexpected failure assessing product in batch, key: {}", productKey.asString(), failure);
 					return SingleProductAssessor.outcome(productKey, FAILURE_OTHER);

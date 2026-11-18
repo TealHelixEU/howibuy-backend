@@ -77,7 +77,10 @@ public final class SubstitutionSearch {
 			List<ScoredProduct> pool = poolFor(reference, referenceScore, degree, stocked);
 			// Taken whether the Pool is empty, of one or of more, so that each degree's draw depends on its own Pool alone.
 			double randomNumber = random.nextDouble();
-			if (!pool.isEmpty()) alternatives.add(new Alternative(draw(pool, personalProfile, randomNumber), degree));
+			if (!pool.isEmpty()) {
+				var drawn = draw(pool, personalProfile, randomNumber);
+				alternatives.add(new Alternative(drawn, degree, drawn.mostImprovedDimensionOver(reference, personalProfile)));
+			}
 		}
 		if (alternatives.isEmpty()) {
 			return Recommendation.noAlternative(referenceScore);

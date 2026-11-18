@@ -107,7 +107,7 @@ class SubstitutionSearchTest {
 		var recommendation = recommend(belowTheGate, ANY_NUMBER, better);
 
 		assertThat(recommendation.type()).as("the gate is on the scientific Overall Score").isEqualTo(RECOMMENDED);
-		assertThat(recommendation.alternatives()).containsExactly(atDegree(4, better));
+		assertThat(recommendation.alternatives()).containsExactly(atDegree(4, better, belowTheGate));
 	}
 
 	@Test
@@ -183,6 +183,22 @@ class SubstitutionSearchTest {
 		assertThat(recommendation.type()).isEqualTo(RECOMMENDED);
 		assertThat(recommendation.alternatives()).as("whatever order the corpus comes in")
 				.containsExactly(atDegree(5, sameCategory), atDegree(4, nectar), atDegree(3, softDrink));
+	}
+
+	/**
+	 * The juice rises as much on every dimension, and the personal profile weighs the environment alone, which comes
+	 * neither first by name nor first under the scientific profile.
+	 */
+	@Test
+	void eachAlternativeCarriesTheDimensionItsProductImprovesMostOverTheReferenceProduct() {
+		var juice = scored("280", JUICES, 0.60, 0.60, 0.60, 0.60);
+		var nectar = scored("290", NECTARS, 0.40, 0.40, 0.40, 0.90);
+		var softDrink = scored("310", SOFT_DRINKS, 0.40, 0.75, 0.40, 0.40);
+
+		var recommendation = recommend(REFERENCE, ANY_NUMBER, juice, nectar, softDrink);
+
+		assertThat(recommendation.alternatives()).extracting(Alternative::mostImprovedDimension)
+				.containsExactly(ENVIRONMENT, HEALTH, ANIMAL_WELFARE);
 	}
 
 	@Test
@@ -314,8 +330,19 @@ class SubstitutionSearchTest {
 		return product.overallScore(ScientificWeights.profile());
 	}
 
+	/**
+	 * The Alternative drawn at the given degree in a search for {@link #REFERENCE}.
+	 */
 	private static Alternative atDegree(int substitutability, ScoredProduct product) {
-		return new Alternative(product, (short) substitutability);
+		return atDegree(substitutability, product, REFERENCE);
+	}
+
+	/**
+	 * The Alternative drawn at the given degree in a search for the reference product given. Its Most Improved Dimension
+	 * is the one {@link ScoredProduct#mostImprovedDimensionOver} answers, which {@code ScoredProductTest} covers.
+	 */
+	private static Alternative atDegree(int substitutability, ScoredProduct product, ScoredProduct reference) {
+		return new Alternative(product, (short) substitutability, product.mostImprovedDimensionOver(reference, PERSONAL));
 	}
 
 	/**

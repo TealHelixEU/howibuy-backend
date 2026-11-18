@@ -39,8 +39,10 @@ import eu.tealhelix.howibuy.services.v1.ai.ProductAssessmentAiFacade;
 import eu.tealhelix.howibuy.services.v1.impl.ArchetypeCorpus;
 import eu.tealhelix.howibuy.services.v1.impl.FeedbackKeyService;
 import eu.tealhelix.howibuy.services.v1.impl.ScoredArchetypes;
+import eu.tealhelix.howibuy.services.v1.labels.Labels;
 import eu.tealhelix.howibuy.v1.types.ArchetypeProductId;
 import eu.tealhelix.howibuy.v1.types.RecommendationType;
+import eu.tealhelix.howibuy.v1.types.ScoredSustainabilityDimension;
 import eu.tealhelix.howibuy.v1.types.impl.ArchetypeProductIdImpl;
 import io.quarkus.test.common.ResourceArg;
 import io.quarkus.test.common.WithTestResource;
@@ -420,6 +422,21 @@ public class ProductAssessmentTest {
 				.body("alternatives[0].product.language", equalTo("el"));
 	}
 
+	/**
+	 * The Explanation falls back to English, where the name of the product falls back to the Catalogue's primary
+	 * language: the sentences are HowiBuy's own, and English is the language every one of them is written in.
+	 */
+	@Test
+	void anAlternativeNamesTheDimensionItImprovesMostAndExplainsItInTheLanguageAskedForElseInEnglish() throws SQLException {
+		var archetypes = givenTheYoghurtAndTheKefirThatMayStandInForIt();
+
+		assessSingle("shopper", single("yoghurt", "el"), 200)
+				.body("alternatives[0].mostImprovedDimension", equalTo(archetypes.mostImprovedDimension().name()))
+				.body("alternatives[0].explanation", equalTo(Labels.EXPLANATIONS.labelOf(archetypes.mostImprovedDimension(), "el")));
+		assessSingle("shopper", single("yoghurt", "de"), 200)
+				.body("alternatives[0].explanation", equalTo(Labels.EXPLANATIONS.labelOf(archetypes.mostImprovedDimension(), "en")));
+	}
+
 	@Test
 	void anArchetypeIsOfferedOnlyWhileAProductOfItIsActivelyListedInTheCatalogue() throws SQLException {
 		var archetypes = anArchetypeAndOneOfItsPool();
@@ -497,7 +514,8 @@ public class ProductAssessmentTest {
 		as("shopper-without-catalogue").contentType(JSON).body(multi("el", "yoghurt")).post(BASE + "/assessment/product/multi").then().statusCode(403);
 	}
 
-	private record ArchetypePair(ArchetypeProductId reference, ArchetypeProductId better, int substitutability) {
+	private record ArchetypePair(
+			ArchetypeProductId reference, ArchetypeProductId better, int substitutability, ScoredSustainabilityDimension mostImprovedDimension) {
 	}
 
 	private record ArchetypeAndItsAlternatives(ArchetypeProductId reference, List<ArchetypeProductId> alternatives) {
@@ -511,8 +529,9 @@ public class ProductAssessmentTest {
 		var archetypes = scoredArchetypes();
 		Set<ArchetypeProductId> all = seedArchetypes();
 		return all.stream().sorted(Comparator.comparing(ArchetypeProductId::asString))
-				.flatMap(reference -> archetypes.recommendationFor(reference, ScientificWeights.profile(), all, new Random(0)).alternatives().stream()
-						.map(alternative -> new ArchetypePair(reference, alternative.getArchetype().getId(), alternative.getSubstitutability())))
+				.flatMap(reference -> archetypes.recommendationFor(reference, ScientificWeights.profile(), all, new Random(0), "en").alternatives().stream()
+						.map(alternative -> new ArchetypePair(
+								reference, alternative.getArchetype().getId(), alternative.getSubstitutability(), alternative.getMostImprovedDimension())))
 				.findFirst()
 				.orElseThrow();
 	}
@@ -527,7 +546,7 @@ public class ProductAssessmentTest {
 		Set<ArchetypeProductId> all = seedArchetypes();
 		return all.stream().sorted(Comparator.comparing(ArchetypeProductId::asString))
 				.map(reference -> new ArchetypeAndItsAlternatives(reference,
-						archetypes.recommendationFor(reference, ScientificWeights.profile(), all, new Random(0)).alternatives().stream()
+						archetypes.recommendationFor(reference, ScientificWeights.profile(), all, new Random(0), "en").alternatives().stream()
 								.map(alternative -> alternative.getArchetype().getId())
 								.toList()))
 				.filter(candidate -> candidate.alternatives().size() == 3)
@@ -542,7 +561,7 @@ public class ProductAssessmentTest {
 		var archetypes = scoredArchetypes();
 		Set<ArchetypeProductId> all = seedArchetypes();
 		return all.stream().sorted(Comparator.comparing(ArchetypeProductId::asString))
-				.filter(reference -> archetypes.recommendationFor(reference, ScientificWeights.profile(), all, new Random(0)).type() == recommendation)
+				.filter(reference -> archetypes.recommendationFor(reference, ScientificWeights.profile(), all, new Random(0), "en").type() == recommendation)
 				.findFirst()
 				.orElseThrow();
 	}

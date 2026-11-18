@@ -2,6 +2,7 @@ package eu.tealhelix.howibuy.services.v1.impl;
 
 import static eu.tealhelix.howibuy.v1.types.IdentificationFailureReason.NOT_CLASSIFIED;
 import static eu.tealhelix.howibuy.v1.types.IdentificationFailureReason.UNKNOWN_PRODUCT;
+import static eu.tealhelix.howibuy.v1.types.ScoredSustainabilityDimension.HEALTH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -26,6 +27,7 @@ import eu.tealhelix.howibuy.services.model.ArchetypeProductImpacts;
 import eu.tealhelix.howibuy.services.model.ImmutableArchetypeProductImpacts;
 import eu.tealhelix.howibuy.services.model.ImmutableSubstitutability;
 import eu.tealhelix.howibuy.services.model.Substitutability;
+import eu.tealhelix.howibuy.services.v1.labels.Labels;
 import eu.tealhelix.howibuy.v1.model.IdentificationDiagnostics;
 import eu.tealhelix.howibuy.v1.model.ImmutableIdentificationDiagnostics;
 import eu.tealhelix.howibuy.v1.model.ProductAssessmentOutcome;
@@ -143,6 +145,17 @@ public class SingleProductAssessorTest {
 	}
 
 	@Test
+	void explainsTheAlternativeInTheLanguageOfTheAssessment() {
+		mockArchetypeCorpus("Nutriscore_C", 10);
+
+		var outcome = assess(USER, IDENTIFIED, Set.of(PICKED_ARCHETYPE, BETTER_ARCHETYPE), "el");
+
+		var alternative = outcome.getAlternatives().getFirst();
+		assertEquals(HEALTH, alternative.getMostImprovedDimension(), "graded A where the identified archetype is graded C, and alike in all else");
+		assertEquals(Labels.EXPLANATIONS.labelOf(HEALTH, "el"), alternative.getExplanation());
+	}
+
+	@Test
 	void findsNoAlternativeWhenTheCatalogueStocksNothingBetter() {
 		mockArchetypeCorpus("Nutriscore_C", 10);
 
@@ -203,7 +216,11 @@ public class SingleProductAssessorTest {
 	}
 
 	private ProductAssessmentOutcome assess(UserId user, ProductIdentification identification, Set<ArchetypeProductId> stocked) {
-		return sut.assessOne(user, PRODUCT_KEY, identification, ScientificWeights.profile(), stocked).await().atMost(WAIT);
+		return assess(user, identification, stocked, "en");
+	}
+
+	private ProductAssessmentOutcome assess(UserId user, ProductIdentification identification, Set<ArchetypeProductId> stocked, String language) {
+		return sut.assessOne(user, PRODUCT_KEY, identification, ScientificWeights.profile(), stocked, language).await().atMost(WAIT);
 	}
 
 	private static ArchetypeProductId alternativeOf(ProductAssessmentOutcome outcome) {

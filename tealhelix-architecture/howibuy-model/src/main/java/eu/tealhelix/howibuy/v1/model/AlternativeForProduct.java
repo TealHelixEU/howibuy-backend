@@ -1,6 +1,7 @@
 package eu.tealhelix.howibuy.v1.model;
 
 import eu.tealhelix.common.types.Nullable;
+import eu.tealhelix.howibuy.v1.types.ScoredSustainabilityDimension;
 import org.immutables.value.Value;
 
 /**
@@ -26,6 +27,19 @@ public interface AlternativeForProduct {
 	 * much better the Alternative is.
 	 */
 	double getOverallScore();
+
+	/**
+	 * The Most Improved Dimension: the dimension in which the Archetype Product improves most on the Reference Product,
+	 * the one whose normalised score rises most. Of two that rise equally, the one the user's compass weighs more, then
+	 * the first by name.
+	 */
+	ScoredSustainabilityDimension getMostImprovedDimension();
+
+	/**
+	 * The Explanation: a short sentence naming the Most Improved Dimension to the user, in the language of the
+	 * assessment, English where there is no translation.
+	 */
+	String getExplanation();
 
 	/**
 	 * The product of the user's Catalogue that stands for the Archetype Product.

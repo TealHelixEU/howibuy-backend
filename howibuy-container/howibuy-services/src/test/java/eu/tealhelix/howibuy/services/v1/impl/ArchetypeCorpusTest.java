@@ -79,7 +79,7 @@ public class ArchetypeCorpusTest {
 		mockCorpus();
 
 		var recommendation = sut.scoredArchetypes().await().atMost(WAIT)
-				.recommendationFor(ORANGE_JUICE, ScientificWeights.profile(), Set.of(), new Random(0));
+				.recommendationFor(ORANGE_JUICE, ScientificWeights.profile(), Set.of(), new Random(0), "en");
 
 		assertEquals(RecommendationType.GOOD_ENOUGH, recommendation.type(),
 				"the only product of the corpus, so the whole scale and the best score on every dimension are its own");

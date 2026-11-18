@@ -64,6 +64,16 @@ components:
             The overall score of that archetype product under the scientific weighting, always higher than the
             `referenceOverallScore` of the outcome. The difference is how much better the alternative is. The user's
             own weighting only leans the pick, without requiring it to score higher, so it is not the measure.
+        mostImprovedDimension:
+          description: >-
+            The sustainability dimension in which the alternative improves most on the assessed product: the one whose
+            normalised score rises most. Of two that rise equally, the one the user's compass weighs more, then the
+            first by name.
+        explanation:
+          description: >-
+            A short sentence naming `mostImprovedDimension` to the user, in the language of the request; English where
+            there is no translation. Meant for display: its wording may change at any time, so act on
+            `mostImprovedDimension` instead.
         product:
           description: >-
             The product of the user's Catalogue that stands for the recommended archetype: the cheapest one actively

@@ -185,7 +185,7 @@ public class OpenApiContractTest {
 				.body("components.schemas.ProductAssessmentOutcome.properties.alternatives.items.'$ref'",
 						equalTo("#/components/schemas/AlternativeForProduct"))
 				.body("components.schemas.AlternativeForProduct.properties.keySet()",
-						equalTo(Set.of("archetype", "substitutability", "overallScore", "product", "feedbackKey")))
+						equalTo(Set.of("archetype", "substitutability", "overallScore", "mostImprovedDimension", "explanation", "product", "feedbackKey")))
 				.body("components.schemas.AlternativeForProduct.properties.archetype.'$ref'",
 						equalTo("#/components/schemas/RecommendedArchetype"))
 				.body("components.schemas.RecommendedArchetype.properties.id.'$ref'",
@@ -220,6 +220,20 @@ public class OpenApiContractTest {
 
 		assertEquals("0.5.0", document.getString("info.version"));
 		assertEquals("string", at(schemas(document), "AlternativeForProduct", "properties", "feedbackKey", "type"));
+	}
+
+	/**
+	 * An Alternative names the dimension it improves most, one of the scored dimensions, and explains it to the user in
+	 * a sentence. Both joined the contract in its version 0.5.0.
+	 */
+	@Test
+	void describesTheMostImprovedDimensionAndTheExplanationOfAnAlternative() {
+		var document = openApiDocument();
+
+		assertEquals("0.5.0", document.getString("info.version"));
+		assertEquals("#/components/schemas/ScoredSustainabilityDimension",
+				at(schemas(document), "AlternativeForProduct", "properties", "mostImprovedDimension", "$ref"));
+		assertEquals("string", at(schemas(document), "AlternativeForProduct", "properties", "explanation", "type"));
 	}
 
 	/**

@@ -19,6 +19,7 @@ import eu.tealhelix.howibuy.scoring.v1.SubstitutablePair;
 import eu.tealhelix.howibuy.scoring.v1.SubstitutionSearch;
 import eu.tealhelix.howibuy.services.model.ArchetypeProductImpacts;
 import eu.tealhelix.howibuy.services.model.Substitutability;
+import eu.tealhelix.howibuy.services.v1.labels.Labels;
 import eu.tealhelix.howibuy.v1.model.AlternativeForProduct;
 import eu.tealhelix.howibuy.v1.model.ImmutableAlternativeForProduct;
 import eu.tealhelix.howibuy.v1.model.ImmutableRecommendedArchetype;
@@ -33,7 +34,7 @@ import eu.tealhelix.howibuy.v1.types.WeightProfile;
  * answer into the terms of an assessment's outcome.
  * <p>
  * Immutable and shared by every request; see {@link ArchetypeCorpus}, which loads it. The scoring itself is
- * independent of who is asking, so a request contributes only its own weighting profile and random source.
+ * independent of who is asking, so a request contributes only its own weighting profile, random source and language.
  */
 public final class ScoredArchetypes {
 	private final ScoredCorpus scoredCorpus;
@@ -72,27 +73,35 @@ public final class ScoredArchetypes {
 	 * The Recommendation for the given archetype product, under the given personal weighting profile, among the
 	 * archetypes the user's Catalogue stocks.
 	 *
-	 * @param random The source of the draws that pick the Alternatives
+	 * @param random   The source of the draws that pick the Alternatives
+	 * @param language The language of the Explanations, an ISO 639-1 code
 	 */
 	public ProductRecommendation recommendationFor(
-			ArchetypeProductId referenceProductId, WeightProfile personalProfile, Set<ArchetypeProductId> stocked, RandomGenerator random) {
+			ArchetypeProductId referenceProductId,
+			WeightProfile personalProfile,
+			Set<ArchetypeProductId> stocked,
+			RandomGenerator random,
+			String language
+	) {
 		var recommendation = search.recommend(referenceProductId, personalProfile, stocked, random);
 		OptionalDouble referenceOverallScore = recommendation.referenceOverallScore();
 		return new ProductRecommendation(
 				recommendation.type(),
 				referenceOverallScore.isPresent() ? referenceOverallScore.getAsDouble() : null,
-				recommendation.alternatives().stream().map(this::alternative).toList());
+				recommendation.alternatives().stream().map(alternative -> alternative(alternative, language)).toList());
 	}
 
 	/**
 	 * Told on the scientific Overall Score, the only one sure to beat the Reference Product's.
 	 */
-	private AlternativeForProduct alternative(Alternative alternative) {
+	private AlternativeForProduct alternative(Alternative alternative, String language) {
 		var product = alternative.product();
 		return ImmutableAlternativeForProduct.builder()
 				.archetype(archetypesByProductId.get(product.productId()))
 				.substitutability(alternative.substitutability())
 				.overallScore(product.overallScore(ScientificWeights.profile()))
+				.mostImprovedDimension(alternative.mostImprovedDimension())
+				.explanation(Labels.EXPLANATIONS.labelOf(alternative.mostImprovedDimension(), language))
 				.build();
 	}
 

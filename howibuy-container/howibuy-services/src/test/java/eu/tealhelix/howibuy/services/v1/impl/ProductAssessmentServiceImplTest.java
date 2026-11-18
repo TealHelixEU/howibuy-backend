@@ -6,6 +6,7 @@ import static eu.tealhelix.howibuy.v1.types.ProductAssessmentOutcomeType.FAILURE
 import static eu.tealhelix.howibuy.v1.types.ProductAssessmentOutcomeType.SUCCESS;
 import static eu.tealhelix.howibuy.v1.types.RecommendationType.GOOD_ENOUGH;
 import static eu.tealhelix.howibuy.v1.types.RecommendationType.RECOMMENDED;
+import static eu.tealhelix.howibuy.v1.types.ScoredSustainabilityDimension.ANIMAL_WELFARE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -137,7 +138,7 @@ public class ProductAssessmentServiceImplTest {
 		mockStockedArchetypes();
 		mockListedProducts(Set.of(), Map.of());
 		mockIdentification(List.of(PRODUCT), Map.of(PRODUCT, IDENTIFIED));
-		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED)).thenReturn(Uni.createFrom().item(outcome(PRODUCT, SUCCESS)));
+		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().item(outcome(PRODUCT, SUCCESS)));
 
 		var outcome = sut.assessSingleProduct(USER, CATALOGUE, PRODUCT, LANGUAGE).await().atMost(WAIT);
 
@@ -186,8 +187,8 @@ public class ProductAssessmentServiceImplTest {
 		mockStockedArchetypes();
 		mockListedProducts(Set.of(), Map.of());
 		mockIdentification(List.of(PRODUCT, PRODUCT2), Map.of(PRODUCT, IDENTIFIED, PRODUCT2, UNKNOWN));
-		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED)).thenReturn(Uni.createFrom().item(outcome(PRODUCT, SUCCESS)));
-		when(singleProductAssessor.assessOne(USER_ID, PRODUCT2, UNKNOWN, PERSONAL, STOCKED)).thenReturn(Uni.createFrom().item(outcome(PRODUCT2, FAILURE_TO_IDENTIFY)));
+		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().item(outcome(PRODUCT, SUCCESS)));
+		when(singleProductAssessor.assessOne(USER_ID, PRODUCT2, UNKNOWN, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().item(outcome(PRODUCT2, FAILURE_TO_IDENTIFY)));
 
 		var outcomes = sut.assessMultipleProductsSync(USER, CATALOGUE, List.of(PRODUCT, PRODUCT2), LANGUAGE).await().atMost(WAIT);
 
@@ -207,8 +208,8 @@ public class ProductAssessmentServiceImplTest {
 		mockStockedArchetypes();
 		mockListedProducts(Set.of(), Map.of());
 		mockIdentification(List.of(PRODUCT, PRODUCT2), Map.of(PRODUCT, IDENTIFIED, PRODUCT2, UNKNOWN));
-		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED)).thenReturn(Uni.createFrom().item(outcome(PRODUCT, SUCCESS)));
-		when(singleProductAssessor.assessOne(USER_ID, PRODUCT2, UNKNOWN, PERSONAL, STOCKED)).thenReturn(Uni.createFrom().item(outcome(PRODUCT2, FAILURE_TO_IDENTIFY)));
+		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().item(outcome(PRODUCT, SUCCESS)));
+		when(singleProductAssessor.assessOne(USER_ID, PRODUCT2, UNKNOWN, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().item(outcome(PRODUCT2, FAILURE_TO_IDENTIFY)));
 
 		var outcomes = sut.assessMultipleProductsSync(USER, CATALOGUE, List.of(PRODUCT, PRODUCT2, PRODUCT), LANGUAGE).await().atMost(WAIT);
 
@@ -221,8 +222,8 @@ public class ProductAssessmentServiceImplTest {
 		mockStockedArchetypes();
 		mockListedProducts(Set.of(), Map.of());
 		mockIdentification(List.of(PRODUCT, PRODUCT2), Map.of(PRODUCT, IDENTIFIED, PRODUCT2, IDENTIFIED));
-		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED)).thenReturn(Uni.createFrom().item(outcome(PRODUCT, SUCCESS)));
-		when(singleProductAssessor.assessOne(USER_ID, PRODUCT2, IDENTIFIED, PERSONAL, STOCKED)).thenReturn(Uni.createFrom().failure(new RuntimeException("DB down")));
+		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().item(outcome(PRODUCT, SUCCESS)));
+		when(singleProductAssessor.assessOne(USER_ID, PRODUCT2, IDENTIFIED, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().failure(new RuntimeException("DB down")));
 
 		var outcomes = sut.assessMultipleProductsSync(USER, CATALOGUE, List.of(PRODUCT, PRODUCT2), LANGUAGE).await().atMost(WAIT);
 
@@ -238,8 +239,8 @@ public class ProductAssessmentServiceImplTest {
 		mockStockedArchetypes();
 		mockListedProducts(Set.of(), Map.of());
 		mockIdentification(List.of(PRODUCT, PRODUCT2), Map.of(PRODUCT, IDENTIFIED, PRODUCT2, IDENTIFIED));
-		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED)).thenReturn(Uni.createFrom().item(outcome(PRODUCT, SUCCESS)));
-		when(singleProductAssessor.assessOne(USER_ID, PRODUCT2, IDENTIFIED, PERSONAL, STOCKED)).thenReturn(Uni.createFrom().item(outcome(PRODUCT2, SUCCESS)));
+		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().item(outcome(PRODUCT, SUCCESS)));
+		when(singleProductAssessor.assessOne(USER_ID, PRODUCT2, IDENTIFIED, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().item(outcome(PRODUCT2, SUCCESS)));
 
 		sut.assessMultipleProductsSync(USER, CATALOGUE, List.of(PRODUCT, PRODUCT2), LANGUAGE).await().atMost(WAIT);
 
@@ -253,7 +254,7 @@ public class ProductAssessmentServiceImplTest {
 		mockPersonalWeights();
 		mockStockedArchetypes();
 		mockIdentification(List.of(PRODUCT), Map.of(PRODUCT, IDENTIFIED));
-		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED)).thenReturn(Uni.createFrom().item(recommending(PRODUCT, KEFIR, AYRAN)));
+		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().item(recommending(PRODUCT, KEFIR, AYRAN)));
 		mockListedProducts(Set.of(KEFIR.getId(), AYRAN.getId()), Map.of(KEFIR.getId(), KEFIR_LISTED, AYRAN.getId(), AYRAN_LISTED));
 
 		var outcome = sut.assessSingleProduct(USER, CATALOGUE, PRODUCT, LANGUAGE).await().atMost(WAIT);
@@ -275,7 +276,7 @@ public class ProductAssessmentServiceImplTest {
 		mockPersonalWeights();
 		mockStockedArchetypes();
 		mockIdentification(List.of(PRODUCT), Map.of(PRODUCT, IDENTIFIED));
-		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED)).thenReturn(Uni.createFrom().item(recommending(PRODUCT, KEFIR)));
+		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().item(recommending(PRODUCT, KEFIR)));
 		mockListedProducts(Set.of(KEFIR.getId()), Map.of());
 
 		var outcome = sut.assessSingleProduct(USER, CATALOGUE, PRODUCT, LANGUAGE).await().atMost(WAIT);
@@ -293,7 +294,7 @@ public class ProductAssessmentServiceImplTest {
 		mockPersonalWeights(ATTEMPT_ID);
 		mockStockedArchetypes();
 		mockIdentification(List.of(PRODUCT), Map.of(PRODUCT, IDENTIFIED));
-		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED)).thenReturn(Uni.createFrom().item(recommending(PRODUCT, KEFIR, AYRAN)));
+		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().item(recommending(PRODUCT, KEFIR, AYRAN)));
 		mockListedProducts(Set.of(KEFIR.getId(), AYRAN.getId()), Map.of(KEFIR.getId(), KEFIR_LISTED, AYRAN.getId(), AYRAN_LISTED));
 		when(dateTimeService.currentTimeMillis()).thenReturn(ASSESSED_AT.toEpochMilli());
 
@@ -319,7 +320,7 @@ public class ProductAssessmentServiceImplTest {
 		mockPersonalWeights();
 		mockStockedArchetypes();
 		mockIdentification(List.of(PRODUCT), Map.of(PRODUCT, IDENTIFIED));
-		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED)).thenReturn(Uni.createFrom().item(recommending(PRODUCT, KEFIR)));
+		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().item(recommending(PRODUCT, KEFIR)));
 		mockListedProducts(Set.of(KEFIR.getId()), Map.of(KEFIR.getId(), KEFIR_LISTED));
 		when(dateTimeService.currentTimeMillis()).thenReturn(ASSESSED_AT.toEpochMilli());
 
@@ -333,8 +334,8 @@ public class ProductAssessmentServiceImplTest {
 		mockPersonalWeights();
 		mockStockedArchetypes();
 		mockIdentification(List.of(PRODUCT, PRODUCT2), Map.of(PRODUCT, IDENTIFIED, PRODUCT2, IDENTIFIED));
-		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED)).thenReturn(Uni.createFrom().item(recommending(PRODUCT, KEFIR)));
-		when(singleProductAssessor.assessOne(USER_ID, PRODUCT2, IDENTIFIED, PERSONAL, STOCKED)).thenReturn(Uni.createFrom().item(recommending(PRODUCT2, KEFIR, AYRAN)));
+		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().item(recommending(PRODUCT, KEFIR)));
+		when(singleProductAssessor.assessOne(USER_ID, PRODUCT2, IDENTIFIED, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().item(recommending(PRODUCT2, KEFIR, AYRAN)));
 		mockListedProducts(Set.of(KEFIR.getId(), AYRAN.getId()), Map.of(KEFIR.getId(), KEFIR_LISTED, AYRAN.getId(), AYRAN_LISTED));
 		when(dateTimeService.currentTimeMillis()).thenReturn(ASSESSED_AT.toEpochMilli(), ASSESSED_AT.plusSeconds(5).toEpochMilli());
 
@@ -352,8 +353,8 @@ public class ProductAssessmentServiceImplTest {
 		mockPersonalWeights();
 		mockStockedArchetypes();
 		mockIdentification(List.of(PRODUCT, PRODUCT2), Map.of(PRODUCT, IDENTIFIED, PRODUCT2, IDENTIFIED));
-		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED)).thenReturn(Uni.createFrom().item(recommending(PRODUCT, KEFIR)));
-		when(singleProductAssessor.assessOne(USER_ID, PRODUCT2, IDENTIFIED, PERSONAL, STOCKED)).thenReturn(Uni.createFrom().item(goodEnough(PRODUCT2)));
+		when(singleProductAssessor.assessOne(USER_ID, PRODUCT, IDENTIFIED, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().item(recommending(PRODUCT, KEFIR)));
+		when(singleProductAssessor.assessOne(USER_ID, PRODUCT2, IDENTIFIED, PERSONAL, STOCKED, LANGUAGE)).thenReturn(Uni.createFrom().item(goodEnough(PRODUCT2)));
 		mockListedProducts(Set.of(KEFIR.getId()), Map.of(KEFIR.getId(), KEFIR_LISTED));
 
 		var outcomes = sut.assessMultipleProductsSync(USER, CATALOGUE, List.of(PRODUCT, PRODUCT2, PRODUCT), LANGUAGE).await().atMost(WAIT);
@@ -422,6 +423,8 @@ public class ProductAssessmentServiceImplTest {
 				.archetype(archetype)
 				.overallScore(0.75)
 				.substitutability(5)
+				.mostImprovedDimension(ANIMAL_WELFARE)
+				.explanation("Biggest improvement in animal welfare")
 				.build();
 	}
 

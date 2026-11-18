@@ -2,6 +2,7 @@ package eu.tealhelix.howibuy.services.v1.labels;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,6 +12,7 @@ import java.util.logging.LogRecord;
 
 import eu.tealhelix.howibuy.v1.types.Badge;
 import eu.tealhelix.howibuy.v1.types.BasketMatch;
+import eu.tealhelix.howibuy.v1.types.ScoredSustainabilityDimension;
 import org.jboss.logmanager.LogContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -73,6 +75,21 @@ public class LabelsTest {
 	@EnumSource(Badge.class)
 	void everyBadgeHasAnEnglishLabel(Badge badge) {
 		assertFalse(Labels.BADGES.labelOf(badge, "en").isBlank());
+		assertEquals(List.of(), logged);
+	}
+
+	@ParameterizedTest
+	@EnumSource(ScoredSustainabilityDimension.class)
+	void everyDimensionHasAnEnglishExplanation(ScoredSustainabilityDimension dimension) {
+		assertFalse(Labels.EXPLANATIONS.labelOf(dimension, "en").isBlank());
+		assertEquals(List.of(), logged);
+	}
+
+	@ParameterizedTest
+	@EnumSource(ScoredSustainabilityDimension.class)
+	void everyDimensionHasAGreekExplanation(ScoredSustainabilityDimension dimension) {
+		assertNotEquals(Labels.EXPLANATIONS.labelOf(dimension, "en"), Labels.EXPLANATIONS.labelOf(dimension, "el"),
+				"a Greek sentence, not the English one it falls back to");
 		assertEquals(List.of(), logged);
 	}
 

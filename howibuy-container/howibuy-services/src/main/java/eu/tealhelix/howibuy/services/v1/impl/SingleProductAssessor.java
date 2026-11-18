@@ -40,12 +40,19 @@ public class SingleProductAssessor {
 	 * @param identification  How the archetype of the product was looked up
 	 * @param personalProfile The user's weighting profile
 	 * @param stocked         The archetypes the user's Catalogue stocks, the only ones an Alternative may be
+	 * @param language        The language of the assessment, an ISO 639-1 code
 	 * @return The outcome of the assessment
 	 */
 	public Uni<ProductAssessmentOutcome> assessOne(
-			UserId userId, ProductKey productKey, ProductIdentification identification, WeightProfile personalProfile, Set<ArchetypeProductId> stocked) {
+			UserId userId,
+			ProductKey productKey,
+			ProductIdentification identification,
+			WeightProfile personalProfile,
+			Set<ArchetypeProductId> stocked,
+			String language
+	) {
 		return switch (identification) {
-			case ProductIdentification.Identified identified -> successfulAssessment(userId, productKey, identified, personalProfile, stocked);
+			case ProductIdentification.Identified identified -> successfulAssessment(userId, productKey, identified, personalProfile, stocked, language);
 			case ProductIdentification.NotIdentified notIdentified -> Uni.createFrom().item(ImmutableProductAssessmentOutcome.builder()
 					.productKey(productKey)
 					.type(FAILURE_TO_IDENTIFY)
@@ -64,12 +71,13 @@ public class SingleProductAssessor {
 			ProductKey productKey,
 			ProductIdentification.Identified identified,
 			WeightProfile personalProfile,
-			Set<ArchetypeProductId> stocked
+			Set<ArchetypeProductId> stocked,
+			String language
 	) {
 		var referenceProductId = identified.archetypeProductId();
 		return archetypeCorpus.scoredArchetypes()
 				.map(archetypes -> archetypes.recommendationFor(
-						referenceProductId, personalProfile, stocked, new Random(seedOf(userId, referenceProductId))))
+						referenceProductId, personalProfile, stocked, new Random(seedOf(userId, referenceProductId)), language))
 				.map(recommendation -> ImmutableProductAssessmentOutcome.builder()
 						.productKey(productKey)
 						.type(SUCCESS)

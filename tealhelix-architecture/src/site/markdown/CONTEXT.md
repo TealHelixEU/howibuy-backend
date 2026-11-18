@@ -173,7 +173,21 @@ higher personal Overall Score; the same user scanning the same product is offere
 long as that Pool and their Weighting Profile stay the same. One is offered from each Pool that is
 not empty, so up to three per assessment, the closest degree of Substitutability first. How much
 better it is is always told on the scientific Overall Score, the only one guaranteed to improve.
+Each names its Most Improved Dimension, and tells the user in an Explanation.
 _Avoid_: substitute, suggestion, recommendation (that is the answer as a whole), swap, replacement
+
+**Most Improved Dimension**:
+The Scored Sustainability Dimension whose Normalised Score an Alternative raises most over the
+Reference Product's, the rises weighed by no profile. Of equal rises, the one the user's personal
+Weighting Profile weighs more, then the first by name. Always a rise: an Alternative's scientific
+Overall Score is strictly higher.
+_Avoid_: main benefit, biggest impact, key dimension
+
+**Explanation**:
+The sentence that names an Alternative's Most Improved Dimension to the user, in their language,
+English where there is no translation. Comparative, never superlative: it says what improves on the
+scanned product, not what is best.
+_Avoid_: reason, justification, rationale, description
 
 **Feedback**:
 A user's vote on an Alternative they were offered, Useful or Not useful, with what they said of it,
