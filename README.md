@@ -111,7 +111,7 @@ the jars the build made, against Postgres and Keycloak from the Docker images. T
 answers HowiBuy's calls to Ollama with a fake.
 
 ```shell
-mvn package -Pdocker -DskipTests
+mvn package -Pdocker -DskipTests -DskipITs
 mvn verify
 ```
 
@@ -177,7 +177,7 @@ docker compose -f docker-compose-peripherals.yml -p tealhelix down -v  # to remo
 From the project root, activate the profile of the microservice you want to run (don't forget the profile with the DB settings):
 
 ```shell
-mvn package -Phowibuy-quarkus-dev,th-local-postgres -DskipTests
+mvn package -Phowibuy-quarkus-dev,th-local-postgres -DskipTests -DskipITs
 ```
 
 ### From IDE, specifying the environment variables
@@ -238,6 +238,21 @@ git push --tags origin master:master develop:develop
 
 
 ## Security & code quality
+
+### OWASP library checks
+
+The configuration in pom.xml requires a server in e.g. your settings.xml, configured as:
+
+```xml
+<server>
+    <id>nvd</id>
+    <password>YOUR_API_KEY</password>
+</server>
+```
+
+```bash
+mvn verify -Powasp -DskipTests -DskipITs
+```
 
 ### SpotBugs + FindSecBugs
 
