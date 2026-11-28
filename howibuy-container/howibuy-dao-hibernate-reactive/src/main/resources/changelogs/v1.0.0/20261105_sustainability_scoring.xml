@@ -100,10 +100,11 @@
 	<!--
 		Only once the points are loaded: a database first migrated without appdata and then with it runs the original
 		product load, which has no points, after every changeset without a context. Until then the changeset is skipped
-		and tried again on the next update.
+		and tried again on the next update. onSqlOutput="TEST" makes the offline update-sql that builds the database of the
+		development image check the precondition too, instead of writing the changeset out unchecked.
 	-->
 	<changeSet id="archetype_product_nutri_score_points_not_null" author="nikospara">
-		<preConditions onFail="CONTINUE">
+		<preConditions onFail="CONTINUE" onSqlOutput="TEST">
 			<changeSetExecuted changeLogFile="changelogs/v1.0.0/20261105_sustainability_scoring.xml" id="archetype_data_products_v2026-10-27" author="nikospara" />
 		</preConditions>
 		<addNotNullConstraint tableName="TH_ARCHETYPE_PRODUCT" columnName="nutri_score_points" constraintName="NL_TH_ARCHETYPE_PRODUCT__NUTRI_SCORE_POINTS" />
