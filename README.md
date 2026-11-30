@@ -218,6 +218,8 @@ argument should be `-Pth-local-postgres`.
 ### A Feed through the whole pipeline
 
 See [the README of the Catalogue Sync](catalogue-sync-cli-container/README.md#a-feed-through-the-whole-pipeline).
+For a Retailer's whole integration, from its Feed to assessments and purchases, see the
+[integration tutorial](tealhelix-architecture/src/site/markdown/IntegrationTutorial.md).
 
 
 ## Releases

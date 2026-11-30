@@ -47,7 +47,7 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-if [[ -z "CLIENT_ID" ]]; then
+if [[ -z "$CLIENT_ID" ]]; then
 	echo "Client ID (-u|--client|--client-id) is required"
 	exit 1
 fi

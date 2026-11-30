@@ -149,8 +149,8 @@ its Feeds; without it the Ingestion answers `401`.
 
 **TODO:** Advanced tab → "Advanced settings", set timeouts.
 
-Now you should be able to use the `keycloak-auth-service.sh` script under `tealhelix-architecture/src/scripts/` to test
-the client:
+Now you should be able to use the `keycloak-auth-service.sh` script under
+`tealhelix-architecture/src/scripts/integration/` to test the client:
 
 ```bash
 ./keycloak-auth-service.sh -u lime_fresh -p GrZ4Vd8xWAthuLFOXe1tlYvAtXo8INv1

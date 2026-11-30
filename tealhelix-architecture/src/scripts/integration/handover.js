@@ -4,7 +4,7 @@
 // First authenticate as service and obtain the access token:
 //  > SVC_ACCESS_TOKEN=`./keycloak-auth-service.js -u the_client -p secret`
 // Call this script to print the ticket:
-// 	> ./handover.js -c ABCD -a $SVC_ACCESS_TOKEN`
+// 	> ./handover.js -c ABCD -a $SVC_ACCESS_TOKEN
 // The previous command has printed the ticket; use it to direct the browser to:
 //  http://localhost:5175/#ticket=<the-ticket>
 //
@@ -96,7 +96,7 @@ async function main() {
 
 	const newTicket = ticketResponse.ticket;
 	if (!newTicket) {
-		console.error(`No access token in response: ${response.body}`);
+		console.error(`No ticket in response: ${response.body}`);
 		process.exit(1);
 	}
 

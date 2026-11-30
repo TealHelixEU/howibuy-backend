@@ -4,7 +4,7 @@
 # First authenticate as service and obtain the access token:
 # > SVC_ACCESS_TOKEN=`./keycloak-auth-service.sh -u the_client -p secret`
 # Call this script to print the ticket:
-# > ./handover.sh -c ABCD -a $SVC_ACCESS_TOKEN`
+# > ./handover.sh -c ABCD -a $SVC_ACCESS_TOKEN
 # The previous command has printed the ticket; use it to direct the browser to:
 # http://localhost:5175/#ticket=<the-ticket>
 #
