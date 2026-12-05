@@ -63,9 +63,9 @@ public class FeedbackOnAlternativeDaoImpl implements FeedbackOnAlternativeDao {
 		var cb = tx.getCriteriaBuilder();
 		var u = cb.createCriteriaUpdate(FeedbackOnAlternativeEntity.class);
 		var stored = u.from(FeedbackOnAlternativeEntity.class);
-		u.set(stored.get(FeedbackOnAlternativeEntity_.vote), feedback.getVote());
-		u.set(stored.get(FeedbackOnAlternativeEntity_.comment), feedback.getComment());
-		u.set(stored.get(FeedbackOnAlternativeEntity_.changedAt), changedAt);
+		u.set(FeedbackOnAlternativeEntity_.vote, feedback.getVote());
+		u.set(FeedbackOnAlternativeEntity_.comment, feedback.getComment());
+		u.set(FeedbackOnAlternativeEntity_.changedAt, changedAt);
 		u.where(identity(cb, stored, userId, key));
 		return tx.createUpdate(u).execute().invoke(updated -> {
 			if (updated == 0) throw new NotFoundException("The user has not voted with the Feedback Key, user: " + userId.getId().asString() + ", key: " + key.id());

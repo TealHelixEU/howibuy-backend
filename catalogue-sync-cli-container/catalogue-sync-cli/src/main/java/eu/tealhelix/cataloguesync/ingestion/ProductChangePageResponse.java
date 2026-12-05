@@ -2,7 +2,7 @@ package eu.tealhelix.cataloguesync.ingestion;
 
 import java.util.List;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 /**
  * A page of the Product Changes of the Ingestion. The products are carried to HowiBuy as they were read, so the Catalogue

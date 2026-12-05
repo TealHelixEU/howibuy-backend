@@ -3,6 +3,7 @@ package eu.tealhelix.cataloguesync.e2e;
 import static eu.tealhelix.cataloguesync.e2e.DeployableProcess.freePort;
 import static eu.tealhelix.cataloguesync.e2e.DeployableProcess.requireSystemProperty;
 import static eu.tealhelix.common.test.quarkus.PostgresAndKeycloakTestResource.KEYCLOAK_PORT;
+import static eu.tealhelix.common.test.quarkus.PostgresTestResource.reactiveUrl;
 import static eu.tealhelix.common.test.testcontainers.DockerImageNames.KEYCLOAK_IMAGE_TEALHELIX;
 import static eu.tealhelix.common.test.testcontainers.DockerImageNames.POSTGRES_IMAGE_TEALHELIX;
 import static io.restassured.RestAssured.given;
@@ -70,7 +71,7 @@ final class Pipeline implements AutoCloseable {
 		ingestion = DeployableProcess.start("ingestion", name + "-ingestion", Map.of(
 				"quarkus.http.port", String.valueOf(ingestionPort),
 				"quarkus.datasource.jdbc.url", postgres.getJdbcUrl(),
-				"quarkus.datasource.reactive.url", postgres.getJdbcUrl().replace("jdbc:", "vertx-reactive:"),
+				"quarkus.datasource.reactive.url", reactiveUrl(postgres),
 				"quarkus.datasource.username", "th_catalogue",
 				"quarkus.datasource.password", "th_catalogue",
 				"quarkus.liquibase.contexts", "dev",
@@ -84,7 +85,7 @@ final class Pipeline implements AutoCloseable {
 		config.putAll(Map.of(
 				"quarkus.http.port", String.valueOf(howiBuyPort),
 				"quarkus.datasource.jdbc.url", postgres.getJdbcUrl(),
-				"quarkus.datasource.reactive.url", postgres.getJdbcUrl().replace("jdbc:", "vertx-reactive:"),
+				"quarkus.datasource.reactive.url", reactiveUrl(postgres),
 				"quarkus.datasource.username", "th_howibuy",
 				"quarkus.datasource.password", "th_howibuy",
 				"quarkus.liquibase.contexts", "dev,appdata",

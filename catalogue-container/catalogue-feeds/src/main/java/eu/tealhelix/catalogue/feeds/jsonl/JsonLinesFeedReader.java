@@ -14,9 +14,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
 import jakarta.enterprise.context.ApplicationScoped;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.tealhelix.catalogue.feeds.DeletionItem;
 import eu.tealhelix.catalogue.feeds.DeletionRecord;
 import eu.tealhelix.catalogue.feeds.FeedItem;
@@ -24,6 +21,9 @@ import eu.tealhelix.catalogue.feeds.FeedReader;
 import eu.tealhelix.catalogue.feeds.FeedRecord;
 import eu.tealhelix.catalogue.feeds.RejectedRecord;
 import eu.tealhelix.catalogue.v1.model.Catalogue;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The adapter of a format of our own, named {@value #NAME}, for a Retailer that has none to offer: a Feed of JSON Lines,
@@ -72,7 +72,7 @@ public class JsonLinesFeedReader implements FeedReader {
 		var productKey = text(product.get("productKey"));
 		BigDecimal price;
 		try {
-			price = product.hasNonNull("price") ? new BigDecimal(product.get("price").asText()) : null;
+			price = product.hasNonNull("price") ? new BigDecimal(text(product.get("price"))) : null;
 		} catch (NumberFormatException e) {
 			return new RejectedRecord(position, productKey, "The price is not a number");
 		}
@@ -102,7 +102,7 @@ public class JsonLinesFeedReader implements FeedReader {
 		try {
 			var value = OBJECT_MAPPER.readTree(line);
 			return value != null && value.isObject() ? value : null;
-		} catch (JsonProcessingException e) {
+		} catch (JacksonException e) {
 			return null;
 		}
 	}
@@ -122,6 +122,6 @@ public class JsonLinesFeedReader implements FeedReader {
 	}
 
 	private static String text(JsonNode value) {
-		return value == null || value.isNull() ? null : value.asText();
+		return value == null || value.isNull() ? null : value.asString("");
 	}
 }

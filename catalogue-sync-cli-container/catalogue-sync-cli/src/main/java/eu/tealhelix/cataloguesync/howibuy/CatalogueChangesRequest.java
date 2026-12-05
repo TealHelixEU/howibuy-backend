@@ -2,7 +2,7 @@ package eu.tealhelix.cataloguesync.howibuy;
 
 import java.util.List;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 /**
  * A page of Product Changes for HowiBuy to apply, the products as the Ingestion gave them.

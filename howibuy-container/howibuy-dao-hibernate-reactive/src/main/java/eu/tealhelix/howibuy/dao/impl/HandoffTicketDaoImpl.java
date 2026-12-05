@@ -44,7 +44,7 @@ public class HandoffTicketDaoImpl implements HandoffTicketDao {
 		var cb = tx.getCriteriaBuilder();
 		var u = cb.createCriteriaUpdate(HandoffTicketEntity.class);
 		var ticket = u.from(HandoffTicketEntity.class);
-		u.set(ticket.get(HandoffTicketEntity_.consumedAt), now);
+		u.set(HandoffTicketEntity_.consumedAt, now);
 		u.where(
 				cb.equal(ticket.get(HandoffTicketEntity_.ticketHash), ticketHash),
 				cb.isNull(ticket.get(HandoffTicketEntity_.consumedAt)),

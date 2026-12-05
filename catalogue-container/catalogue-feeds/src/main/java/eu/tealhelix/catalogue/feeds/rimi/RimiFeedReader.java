@@ -14,20 +14,23 @@ import java.util.Set;
 import java.util.Spliterator;
 import java.util.Spliterators;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import jakarta.enterprise.context.ApplicationScoped;
 
-import com.fasterxml.jackson.databind.MappingIterator;
-import com.fasterxml.jackson.databind.ObjectReader;
-import com.fasterxml.jackson.dataformat.csv.CsvMapper;
-import com.fasterxml.jackson.dataformat.csv.CsvParser;
 import eu.tealhelix.catalogue.feeds.DeletionItem;
 import eu.tealhelix.catalogue.feeds.FeedItem;
 import eu.tealhelix.catalogue.feeds.FeedReader;
 import eu.tealhelix.catalogue.feeds.FeedRecord;
 import eu.tealhelix.catalogue.feeds.RejectedRecord;
 import eu.tealhelix.catalogue.v1.model.Catalogue;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.exc.JacksonIOException;
+import tools.jackson.databind.MappingIterator;
+import tools.jackson.databind.ObjectReader;
+import tools.jackson.dataformat.csv.CsvMapper;
+import tools.jackson.dataformat.csv.CsvReadFeature;
 
 /**
  * The adapter of Rimi's export, named {@value #NAME}: one CSV file for all of Rimi's countries, with a header row and one
@@ -52,7 +55,7 @@ import eu.tealhelix.catalogue.v1.model.Catalogue;
 public class RimiFeedReader implements FeedReader {
 	public static final String NAME = "rimi";
 
-	private static final ObjectReader CSV_READER = new CsvMapper().enable(CsvParser.Feature.WRAP_AS_ARRAY).readerFor(String[].class);
+	private static final ObjectReader CSV_READER = CsvMapper.builder().enable(CsvReadFeature.WRAP_AS_ARRAY).build().readerFor(String[].class);
 	private static final String CURRENCY = "EUR";
 	private static final String ENGLISH = "en";
 	private static final String FLAG_PREFIX = "c_";
@@ -162,18 +165,31 @@ public class RimiFeedReader implements FeedReader {
 	 * @return The rows of the Feed, read as they are iterated
 	 */
 	private static Iterator<String[]> rows(InputStream feed) {
-		MappingIterator<String[]> rows = unchecked(() -> CSV_READER.readValues(feed));
+		MappingIterator<String[]> rows = parsing(() -> CSV_READER.readValues(feed));
 		return new Iterator<>() {
 			@Override
 			public boolean hasNext() {
-				return unchecked(rows::hasNextValue);
+				return parsing(rows::hasNextValue);
 			}
 
 			@Override
 			public String[] next() {
-				return unchecked(rows::nextValue);
+				return parsing(rows::nextValue);
 			}
 		};
+	}
+
+	/**
+	 * A Feed that cannot be parsed fails as a whole, with the exception the FeedReader specifies.
+	 */
+	private static <T> T parsing(Supplier<T> call) {
+		try {
+			return call.get();
+		} catch (JacksonIOException e) {
+			throw new UncheckedIOException(e.getCause().getMessage(), e.getCause());
+		} catch (JacksonException e) {
+			throw new UncheckedIOException(e.getMessage(), new IOException(e));
+		}
 	}
 
 	private static <T> T unchecked(IoCall<T> call) {

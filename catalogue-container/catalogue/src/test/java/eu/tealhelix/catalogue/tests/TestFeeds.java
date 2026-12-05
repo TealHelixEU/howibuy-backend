@@ -11,9 +11,8 @@ import java.util.List;
 import java.util.Map;
 import javax.sql.DataSource;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.restassured.path.json.JsonPath;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Feeds in the format of the adapter {@code jsonl}, waiting for their runs to be processed, and reading the
@@ -37,11 +36,7 @@ final class TestFeeds {
 		product.put("tags", tags);
 		product.put("price", price);
 		product.put("currency", "EUR");
-		try {
-			return OBJECT_MAPPER.writeValueAsString(product);
-		} catch (JsonProcessingException e) {
-			throw new IllegalStateException(e);
-		}
+		return OBJECT_MAPPER.writeValueAsString(product);
 	}
 
 	/**
@@ -55,11 +50,7 @@ final class TestFeeds {
 	 * A line of a Deletion Feed.
 	 */
 	static String deletion(String productKey) {
-		try {
-			return OBJECT_MAPPER.writeValueAsString(Map.of("productKey", productKey));
-		} catch (JsonProcessingException e) {
-			throw new IllegalStateException(e);
-		}
+		return OBJECT_MAPPER.writeValueAsString(Map.of("productKey", productKey));
 	}
 
 	static String feed(String... lines) {

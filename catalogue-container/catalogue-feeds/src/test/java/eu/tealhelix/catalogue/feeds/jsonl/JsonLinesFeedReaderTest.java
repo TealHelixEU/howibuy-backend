@@ -81,6 +81,25 @@ class JsonLinesFeedReaderTest {
 	}
 
 	@Test
+	void rejectsAPriceThatIsAnObject() {
+		var items = reader.read(CATALOGUE, feed("{\"productKey\": \"p-1\", \"price\": {\"amount\": \"1.29\"}}")).toList();
+
+		assertThat(items).containsExactly(new RejectedRecord(1, "p-1", "The price is not a number"));
+	}
+
+	/**
+	 * A blank value is for the validation to reject.
+	 */
+	@Test
+	void readsAValueThatIsAnObjectOrAnArrayAsBlank() {
+		var items = reader.read(CATALOGUE, feed(
+				"{\"productKey\": \"p-1\", \"names\": {\"el\": {\"text\": \"Γάλα\"}}, \"characteristics\": {\"fat\": [\"2%\"]}, \"tags\": [[\"dairy\"]], \"currency\": {}}"
+		)).toList();
+
+		assertThat(items).containsExactly(new FeedRecord(1, "p-1", Map.of("el", ""), Map.of("fat", ""), List.of(""), null, ""));
+	}
+
+	@Test
 	void readsTheProductKeyOfEachLineOfADeletionFeed() {
 		var items = reader.readDeletions(CATALOGUE, feed(
 				"{\"productKey\": \"p-1\"}",

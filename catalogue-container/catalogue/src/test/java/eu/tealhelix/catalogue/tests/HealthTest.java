@@ -39,6 +39,6 @@ class HealthTest {
 		assertThat(health.getString("status")).isEqualTo("UP");
 		assertThat(health.getList("checks.name", String.class))
 				.as("the checks of the JDBC connections of Liquibase and of the reactive ones of Hibernate")
-				.contains("Database connections health check", "Reactive PostgreSQL connections health check");
+				.contains("Database connections health check", "Reactive datasource connections health check");
 	}
 }

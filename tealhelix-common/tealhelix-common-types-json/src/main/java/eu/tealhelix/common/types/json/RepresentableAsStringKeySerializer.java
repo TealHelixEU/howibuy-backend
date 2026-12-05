@@ -1,16 +1,14 @@
 package eu.tealhelix.common.types.json;
 
-import java.io.IOException;
-
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.databind.JsonSerializer;
-import com.fasterxml.jackson.databind.SerializerProvider;
 import eu.tealhelix.common.types.RepresentableAsString;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.ValueSerializer;
 
-public class RepresentableAsStringKeySerializer extends JsonSerializer<RepresentableAsString> {
+public class RepresentableAsStringKeySerializer extends ValueSerializer<RepresentableAsString> {
 	@Override
-	public void serialize(RepresentableAsString representableAsString, JsonGenerator jsonGenerator, SerializerProvider serializerProvider) throws IOException {
+	public void serialize(RepresentableAsString representableAsString, JsonGenerator jsonGenerator, SerializationContext serializationContext) {
 		// Remember: representableAsString is never null, as per the specs of Jackson
-		jsonGenerator.writeFieldName(representableAsString.asString());
+		jsonGenerator.writeName(representableAsString.asString());
 	}
 }

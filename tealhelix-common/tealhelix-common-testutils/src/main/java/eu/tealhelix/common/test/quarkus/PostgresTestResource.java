@@ -91,7 +91,7 @@ public class PostgresTestResource implements QuarkusTestResourceLifecycleManager
 		applyDbMigrations();
 		Map<String, String> sysprops = new HashMap<>();
 		sysprops.put("quarkus.datasource.jdbc.url", postgres.getJdbcUrl());
-		sysprops.put("quarkus.datasource.reactive.url", postgres.getJdbcUrl().replace("jdbc:", "vertx-reactive:"));
+		sysprops.put("quarkus.datasource.reactive.url", reactiveUrl(postgres));
 		sysprops.put("quarkus.datasource.username", getEffectiveRuntimeDbUser());
 		sysprops.put("quarkus.datasource.password", getEffectiveRuntimeDbPassword());
 		return sysprops;
@@ -100,6 +100,14 @@ public class PostgresTestResource implements QuarkusTestResourceLifecycleManager
 	@Override
 	public void stop() {
 		postgres.stop();
+	}
+
+	/**
+	 * The URL of the reactive client to the database of a container. The JDBC URL of the container is no base for it: its
+	 * parameters are for the JDBC driver, and the reactive client sends them to the server as settings, which it rejects.
+	 */
+	public static String reactiveUrl(PostgreSQLContainer postgres) {
+		return "vertx-reactive:postgresql://" + postgres.getHost() + ":" + postgres.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT) + "/" + postgres.getDatabaseName();
 	}
 
 	private void applyDbMigrations() {

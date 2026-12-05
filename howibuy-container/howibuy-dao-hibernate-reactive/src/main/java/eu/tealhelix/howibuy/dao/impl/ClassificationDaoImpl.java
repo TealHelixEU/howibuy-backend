@@ -318,7 +318,7 @@ public class ClassificationDaoImpl implements ClassificationDao {
 				cb.equal(attempt.get(ClassificationAttemptEntity_.classifierVersion), classifierVersion),
 				cb.not(cb.exists(laterAttempt))
 		);
-		u.set(classification.get(ClassificationEntity_.reopened), true);
+		u.set(ClassificationEntity_.reopened, true);
 		u.where(
 				cb.equal(classification.get(ClassificationEntity_.classifier), classifier),
 				cb.exists(attemptOfVersion)

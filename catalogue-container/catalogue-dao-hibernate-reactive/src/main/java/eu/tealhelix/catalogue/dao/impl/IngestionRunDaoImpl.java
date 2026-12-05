@@ -52,16 +52,16 @@ public class IngestionRunDaoImpl implements IngestionRunDao {
 		var cb = tx.getCriteriaBuilder();
 		var u = cb.createCriteriaUpdate(IngestionRunEntity.class);
 		var stored = u.from(IngestionRunEntity.class);
-		u.set(stored.get(IngestionRunEntity_.status), entity.getStatus());
-		u.set(stored.get(IngestionRunEntity_.finishedAt), entity.getFinishedAt());
-		u.set(stored.get(IngestionRunEntity_.countTotal), entity.getCountTotal());
-		u.set(stored.get(IngestionRunEntity_.countValid), entity.getCountValid());
-		u.set(stored.get(IngestionRunEntity_.countRejected), entity.getCountRejected());
-		u.set(stored.get(IngestionRunEntity_.countAdded), entity.getCountAdded());
-		u.set(stored.get(IngestionRunEntity_.countChanged), entity.getCountChanged());
-		u.set(stored.get(IngestionRunEntity_.countUnchanged), entity.getCountUnchanged());
-		u.set(stored.get(IngestionRunEntity_.countMissing), entity.getCountMissing());
-		u.set(stored.get(IngestionRunEntity_.countDeactivated), entity.getCountDeactivated());
+		u.set(IngestionRunEntity_.status, entity.getStatus());
+		u.set(IngestionRunEntity_.finishedAt, entity.getFinishedAt());
+		u.set(IngestionRunEntity_.countTotal, entity.getCountTotal());
+		u.set(IngestionRunEntity_.countValid, entity.getCountValid());
+		u.set(IngestionRunEntity_.countRejected, entity.getCountRejected());
+		u.set(IngestionRunEntity_.countAdded, entity.getCountAdded());
+		u.set(IngestionRunEntity_.countChanged, entity.getCountChanged());
+		u.set(IngestionRunEntity_.countUnchanged, entity.getCountUnchanged());
+		u.set(IngestionRunEntity_.countMissing, entity.getCountMissing());
+		u.set(IngestionRunEntity_.countDeactivated, entity.getCountDeactivated());
 		u.where(
 				cb.equal(stored.get(IngestionRunEntity_.id), entity.getId()),
 				cb.equal(stored.get(IngestionRunEntity_.status), IngestionRunStatus.HELD)
@@ -107,7 +107,7 @@ public class IngestionRunDaoImpl implements IngestionRunDao {
 		var cb = tx.getCriteriaBuilder();
 		var u = cb.createCriteriaUpdate(IngestionRunEntity.class);
 		var run = u.from(IngestionRunEntity.class);
-		u.set(run.get(IngestionRunEntity_.status), IngestionRunStatus.RECEIVED);
+		u.set(IngestionRunEntity_.status, IngestionRunStatus.RECEIVED);
 		u.where(cb.equal(run.get(IngestionRunEntity_.status), IngestionRunStatus.PROCESSING));
 		return tx.createUpdate(u).execute();
 	}

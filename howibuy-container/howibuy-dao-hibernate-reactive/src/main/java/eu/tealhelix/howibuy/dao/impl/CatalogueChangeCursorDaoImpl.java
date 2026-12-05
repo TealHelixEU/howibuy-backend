@@ -33,7 +33,7 @@ public class CatalogueChangeCursorDaoImpl implements CatalogueChangeCursorDao {
 		var cb = tx.getCriteriaBuilder();
 		var u = cb.createCriteriaUpdate(CatalogueChangeCursorEntity.class);
 		var cursor = u.from(CatalogueChangeCursorEntity.class);
-		u.set(cursor.get(CatalogueChangeCursorEntity_.lastSequence), toSequence);
+		u.set(CatalogueChangeCursorEntity_.lastSequence, toSequence);
 		u.where(
 				cb.equal(cursor.get(CatalogueChangeCursorEntity_.source), SOURCE),
 				cb.equal(cursor.get(CatalogueChangeCursorEntity_.lastSequence), fromSequence)

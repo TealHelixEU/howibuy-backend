@@ -15,8 +15,6 @@ import java.util.Arrays;
 import java.util.List;
 import jakarta.ws.rs.WebApplicationException;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import eu.tealhelix.cataloguesync.howibuy.CatalogueChangeCursorResponse;
 import eu.tealhelix.cataloguesync.howibuy.CatalogueChangesRequest;
 import eu.tealhelix.cataloguesync.howibuy.CursorConflictException;
@@ -28,6 +26,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
 
 /**
  * The Catalogue Sync carries the pages of Product Changes from the Ingestion to HowiBuy, starting from HowiBuy's cursor,

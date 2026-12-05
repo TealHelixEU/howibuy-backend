@@ -1,9 +1,9 @@
 package eu.tealhelix.howibuy.v1.json;
 
-import com.fasterxml.jackson.databind.module.SimpleModule;
 import eu.tealhelix.common.types.RepresentableAsString;
 import eu.tealhelix.common.types.json.RepresentableAsStringKeySerializer;
 import eu.tealhelix.common.types.json.RepresentableAsStringSerializer;
+import tools.jackson.databind.module.SimpleModule;
 
 public class HowiBuyJacksonModule extends SimpleModule {
 	public HowiBuyJacksonModule() {

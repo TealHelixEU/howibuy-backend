@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.SequenceInputStream;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
@@ -279,6 +281,22 @@ class RimiFeedReaderTest {
 		var items = reader.read(CATALOGUE, feed(milk(Map.of("item", "1000001")), "\"1000002,Milk"));
 
 		assertThatThrownBy(items::toList).isInstanceOf(UncheckedIOException.class);
+	}
+
+	@Test
+	void failsAFeedWhoseStreamFailsWithTheFailureOfTheStream() {
+		var failure = new IOException("Connection reset");
+		var feed = new SequenceInputStream(feed(milk(Map.of())), new InputStream() {
+			@Override
+			public int read() throws IOException {
+				throw failure;
+			}
+		});
+
+		assertThatThrownBy(() -> reader.read(CATALOGUE, feed).toList())
+				.isInstanceOf(UncheckedIOException.class)
+				.hasMessage("Connection reset")
+				.hasCauseReference(failure);
 	}
 
 	@Test

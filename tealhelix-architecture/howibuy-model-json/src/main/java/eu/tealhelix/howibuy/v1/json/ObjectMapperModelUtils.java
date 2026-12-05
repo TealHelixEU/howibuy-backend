@@ -1,10 +1,9 @@
 package eu.tealhelix.howibuy.v1.json;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 public interface ObjectMapperModelUtils {
-	static ObjectMapper applyDefaultObjectMapperConfiguration(ObjectMapper om) {
-		om.registerModule(new HowiBuyJacksonModule());
-		return om;
+	static JsonMapper.Builder applyDefaultObjectMapperConfiguration(JsonMapper.Builder builder) {
+		return builder.addModule(new HowiBuyJacksonModule());
 	}
 }

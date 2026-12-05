@@ -68,6 +68,7 @@
 								<bannedDependencies>
 									<excludes>
 										<exclude>io.quarkus:*</exclude>
+										<exclude>jakarta.cdi:*</exclude>
 										<exclude>jakarta.enterprise:*</exclude>
 										<exclude>jakarta.inject:*</exclude>
 										<exclude>jakarta.persistence:*</exclude>

@@ -5,17 +5,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.Optional;
 import jakarta.inject.Inject;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.tealhelix.common.test.quarkus.PostgresTestResource;
 import io.quarkus.test.common.ResourceArg;
 import io.quarkus.test.common.WithTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 /**
- * The application's managed JSON mapper renders an {@link Optional} as its contained value, or {@code null} when empty —
- * i.e. the jdk8 datatype module is registered — so response types may carry {@code Optional} fields without the wire
- * shape degrading to Jackson's bean rendering of {@code Optional}.
+ * The application's managed JSON mapper renders an {@link Optional} as its contained value, or {@code null} when empty,
+ * so response types may carry {@code Optional} fields without the wire shape degrading to Jackson's bean rendering of
+ * {@code Optional}.
  */
 @QuarkusTest
 @WithTestResource(value = PostgresTestResource.class, initArgs = @ResourceArg(name = "contexts", value = "appdata"))
