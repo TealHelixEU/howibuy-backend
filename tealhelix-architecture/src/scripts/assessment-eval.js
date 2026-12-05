@@ -2,7 +2,7 @@
 
 // Runs the classification eval harness: for every row of the ground-truth CSV it posts the product name to the
 // backend's preview of the classification with the LLM (/llm-classification-previews, which stores nothing), then
-// scores how far the matching's diagnostics (L1/L2/L3 category + archetype product) agree with the hand-matched
+// scores how far the matching's diagnostics (L1/L2/L3 category + archetype product) agree with the matches of the
 // ground truth.
 //
 // The output CSV is the input CSV verbatim plus nine columns:
