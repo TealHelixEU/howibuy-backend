@@ -15,6 +15,11 @@
 
 	<packaging>jar</packaging>
 
+	<properties>
+		<!-- Test code, for the tests of other modules: SonarQube leaves it out of the coverage, as the coverage report does -->
+		<sonar.coverage.exclusions>**/*</sonar.coverage.exclusions>
+	</properties>
+
 	<dependencies>
 		<!-- PROJECT -->
 		<dependency>

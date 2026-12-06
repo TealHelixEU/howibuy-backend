@@ -278,7 +278,8 @@ under its `target/site/jacoco/index.html`.
 **NOTE:** A new production module enters the report once it is added to the dependencies of
 `tealhelix-coverage/pom.xml`.
 
-If you have SonarQube installed, run the analysis with:
+If you have SonarQube installed, run the analysis after the coverage run above, from the root of the repository; it
+takes the coverage from the report over all the modules:
 
 ```shell
 mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.host.url=http://localhost:9000 -Dsonar.token=<your_token>
