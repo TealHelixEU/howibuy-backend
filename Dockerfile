@@ -52,6 +52,7 @@ COPY tealhelix-common/tealhelix-common-types-json/pom.xml tealhelix-common/tealh
 COPY tealhelix-common/tealhelix-common-types/pom.xml tealhelix-common/tealhelix-common-types/pom.xml
 COPY tealhelix-common/tealhelix-common-utils/pom.xml tealhelix-common/tealhelix-common-utils/pom.xml
 COPY tealhelix-common/tealhelix-common-web/pom.xml tealhelix-common/tealhelix-common-web/pom.xml
+COPY tealhelix-coverage/pom.xml tealhelix-coverage/pom.xml
 COPY tealhelix-docker/pom.xml tealhelix-docker/pom.xml
 COPY tealhelix-docker/tealhelix-docker-keycloak/pom.xml tealhelix-docker/tealhelix-docker-keycloak/pom.xml
 COPY tealhelix-docker/tealhelix-docker-postgres/pom.xml tealhelix-docker/tealhelix-docker-postgres/pom.xml

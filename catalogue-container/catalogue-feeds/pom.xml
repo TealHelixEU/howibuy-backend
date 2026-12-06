@@ -61,7 +61,7 @@
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
 					<!-- A heap far smaller than the large Feeds of the tests, so that an adapter holding a Feed in memory fails them -->
-					<argLine>-Xmx64m</argLine>
+					<argLine>@{argLine} ${mockito.javaagent} -Xmx64m</argLine>
 				</configuration>
 			</plugin>
 		</plugins>

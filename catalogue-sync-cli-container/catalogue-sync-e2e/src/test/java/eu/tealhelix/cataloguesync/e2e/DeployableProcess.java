@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * A deployable running in a process of its own, from the jar the build made, configured with system properties. Its
@@ -23,6 +24,10 @@ import java.util.Map;
 final class DeployableProcess implements AutoCloseable {
 	private static final Duration START_TIMEOUT = Duration.ofMinutes(2);
 	private static final Duration RUN_TIMEOUT = Duration.ofMinutes(1);
+	private static final List<String> JVM_OPTIONS = Pattern.compile("\\s+")
+			.splitAsStream(System.getProperty("e2e.deployables.jvm-options", ""))
+			.filter(option -> !option.isEmpty())
+			.toList();
 
 	private final String name;
 	private final Process process;
@@ -35,6 +40,9 @@ final class DeployableProcess implements AutoCloseable {
 	}
 
 	/**
+	 * Start the process. Its JVM also gets the options of the system property {@code e2e.deployables.jvm-options},
+	 * separated by whitespace, if the build sets it, e.g. the JaCoCo agent of the coverage profile.
+	 *
 	 * @param deployable The deployable, whose jar is the system property {@code e2e.<deployable>.jar}
 	 * @param name       The name of the process, which names its log file
 	 * @param config     The system properties of the process
@@ -43,6 +51,7 @@ final class DeployableProcess implements AutoCloseable {
 	static DeployableProcess start(String deployable, String name, Map<String, String> config, String... args) throws IOException {
 		var command = new ArrayList<String>();
 		command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
+		command.addAll(JVM_OPTIONS);
 		config.forEach((key, value) -> command.add("-D" + key + "=" + value));
 		command.add("-jar");
 		command.add(requireSystemProperty("e2e." + deployable + ".jar"));

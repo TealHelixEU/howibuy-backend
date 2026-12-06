@@ -68,6 +68,7 @@ The other (`th-local-postgres`) is to run only the peripherals in Docker - see `
 - `dbupdate-howibuy`, `dbupdate-catalogue`: Execute Liquibase to bring the respective database up to date; you will need to specify connection data, e.g. using the profiles above
 - `howibuy-quarkus-dev`, `catalogue-quarkus-dev`: Activate `quarkus:dev` for the respective service; do not activate more than one in the same command
 - `docker`: Activate the Docker image build
+- `coverage`: Measure the coverage of all the tests, see [Test coverage](#test-coverage)
 
 ### Updating dependencies
 
@@ -260,4 +261,25 @@ mvn verify -Powasp -DskipTests -DskipITs
 
 ```bash
 mvn verify -Pspotbugs -DskipTests -DskipITs
+```
+
+### Test coverage and SonarQube
+
+Run:
+
+```bash
+mvn clean verify -Pcoverage
+```
+
+The report shows the coverage of the unit, Quarkus and end-to-end tests over the classes of all the production modules,
+in `tealhelix-coverage/target/site/jacoco-aggregate/index.html`. The individual reports per Maven module are located
+under its `target/site/jacoco/index.html`.
+
+**NOTE:** A new production module enters the report once it is added to the dependencies of
+`tealhelix-coverage/pom.xml`.
+
+If you have SonarQube installed, run the analysis with:
+
+```shell
+mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.host.url=http://localhost:9000 -Dsonar.token=<your_token>
 ```

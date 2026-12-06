@@ -178,6 +178,7 @@
 		<dependency>
 			<groupId>io.quarkus</groupId>
 			<artifactId>quarkus-junit</artifactId>
+			<scope>test</scope>
 		</dependency>
 
 		<!-- TEST -->
@@ -291,6 +292,19 @@
 					</plugin>
 				</plugins>
 			</build>
+		</profile>
+		<profile>
+			<!-- The root pom's profile of the same name -->
+			<id>coverage</id>
+			<dependencies>
+				<!-- FRAMEWORK TEST -->
+				<!-- Instruments the classes of the Quarkus tests before Quarkus transforms them -->
+				<dependency>
+					<groupId>io.quarkus</groupId>
+					<artifactId>quarkus-jacoco</artifactId>
+					<scope>test</scope>
+				</dependency>
+			</dependencies>
 		</profile>
 	</profiles>
 </project>

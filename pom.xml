@@ -370,7 +370,13 @@
 
 	<profiles>
 		<profile>
+			<!-- Measure the coverage of all the tests with `mvn clean verify -Pcoverage`, see the README -->
 			<id>coverage</id>
+
+			<modules>
+				<!-- The report over all the modules, from the execution data the whole build leaves behind -->
+				<module>tealhelix-coverage</module>
+			</modules>
 
 			<build>
 				<pluginManagement>
@@ -396,6 +402,15 @@
 								<goals>
 									<goal>prepare-agent</goal>
 								</goals>
+								<configuration>
+									<!--
+										The Quarkus tests load the classes through QuarkusClassLoader, which transforms many of
+										them; instrumented after the transformation, they would not match the class files of the
+										report. The quarkus-jacoco extension of the modules with Quarkus tests instruments them
+										before the transformation instead.
+									-->
+									<exclClassLoaders>*QuarkusClassLoader</exclClassLoaders>
+								</configuration>
 							</execution>
 							<execution>
 								<id>agent-for-it</id>
@@ -411,6 +426,16 @@
 								</goals>
 							</execution>
 						</executions>
+					</plugin>
+					<plugin>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<systemPropertyVariables>
+								<!-- The quarkus-jacoco extension records into the file of the agent, and leaves the reports to JaCoCo -->
+								<quarkus.jacoco.data-file>${project.build.directory}/jacoco.exec</quarkus.jacoco.data-file>
+								<quarkus.jacoco.report>false</quarkus.jacoco.report>
+							</systemPropertyVariables>
+						</configuration>
 					</plugin>
 				</plugins>
 			</build>

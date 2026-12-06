@@ -54,6 +54,7 @@ tealhelix/
 │   ├── howibuy-services/               Service implementations
 │   ├── howibuy-jaxrs/                  JAX-RS resources, HowiBuy's own JWT authentication (JwtAuthenticationFilter, TokenHelper, ...)
 │   └── howibuy/                        Quarkus deployable (ties everything together)
+├── tealhelix-coverage/           The coverage report over all modules; in the build only with -Pcoverage (see README)
 └── tealhelix-docker/             Dockerfiles + docker-compose
     ├── tealhelix-docker-postgres/
     └── tealhelix-docker-keycloak/

@@ -153,4 +153,60 @@
 			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<!--
+			THE ROLE OF THE coverage PROFILE HERE
+
+			The root profile's agent-for-it execution puts the JaCoCo agent into the JVM that failsafe starts. In this
+			module, that JVM runs only the test code (DeployableProcess, REST-assured, the assertions). The production
+			code runs in three other JVMs, which the tests start with ProcessBuilder from the quarkus-run.jar files.
+			Maven doesn't know those JVMs exist, so failsafe's argLine can't reach them.
+
+			HOW IT WORKS
+
+			1. agent-for-deployables is a second prepare-agent-integration execution, at the default phase
+			   pre-integration-test. Instead of the default property argLine, it writes the agent option into a Maven
+			   property named deployables.javaagent. That keeps it from overwriting the argLine the failsafe JVM needs.
+			   The deployables record into the same file as the JVM of the tests, jacoco-it.exec.
+			2. failsafe passes that value to the test JVM as the system property e2e.deployables.jvm-options. It's
+			   written as ${deployables.javaagent} although the property doesn't exist when Maven reads the pom. Maven
+			   leaves such an expression unresolved in the model and evaluates it when failsafe runs, after jacoco has
+			   set the property in pre-integration-test.
+			3. DeployableProcess reads the system property, splits it on whitespace, and puts the options right after
+			   java on each child's command line. Without the profile the property is absent, the list is empty, and the
+			   children start without extra options.
+		-->
+		<profile>
+			<!-- The root pom's profile of the same name -->
+			<id>coverage</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.jacoco</groupId>
+						<artifactId>jacoco-maven-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>agent-for-deployables</id>
+								<goals>
+									<goal>prepare-agent-integration</goal>
+								</goals>
+								<configuration>
+									<propertyName>deployables.javaagent</propertyName>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+					<plugin>
+						<artifactId>maven-failsafe-plugin</artifactId>
+						<configuration>
+							<systemPropertyVariables>
+								<e2e.deployables.jvm-options>${deployables.javaagent}</e2e.deployables.jvm-options>
+							</systemPropertyVariables>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 </project>
