@@ -41,15 +41,15 @@
 		-->
 		<sonar.coverage.jacoco.xmlReportPaths>${maven.multiModuleProjectDirectory}/tealhelix-coverage/target/site/jacoco-aggregate/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
 
-		<version.quarkus.platform>4.0.1</version.quarkus.platform>
+		<version.quarkus.platform>4.0.2</version.quarkus.platform>
 
 		<!-- REVISE PROPERTIES FROM HERE, AND SORT THEM ALPHABETICALLY IN THEIR GROUPS -->
 		<version.assertj>3.27.7</version.assertj>
 		<version.hibernate-validator-cdi>9.2.0.Final</version.hibernate-validator-cdi><!-- TODO: Check if needed; for tests maybe? - Anyway, it relates to quarkus-bom hibernate-validator -->
 		<version.jakarta-el>4.0.2</version.jakarta-el>
-		<version.keycloak>26.7.1</version.keycloak>
-		<version.liquibase>5.0.4</version.liquibase>
-		<version.nimbus-jose-jwt>10.11</version.nimbus-jose-jwt>
+		<version.keycloak>26.8.2</version.keycloak>
+		<version.liquibase>5.0.5</version.liquibase>
+		<version.nimbus-jose-jwt>10.11.1</version.nimbus-jose-jwt>
 		<version.org.immutables>2.12.3</version.org.immutables>
 		<version.postgres>42.7.15</version.postgres><!-- Defined in quarkus-bom, search for org.postgresql; keep here, needed by the build scripts -->
 		<version.quarkus-langchain4j>2.0.0</version.quarkus-langchain4j>
@@ -237,7 +237,7 @@
 				<plugin>
 					<groupId>io.github.git-commit-id</groupId>
 					<artifactId>git-commit-id-maven-plugin</artifactId>
-					<version>10.0.2</version>
+					<version>10.1.0</version>
 				</plugin>
 				<plugin>
 					<groupId>io.quarkus.platform</groupId>
@@ -325,7 +325,7 @@
 				<plugin>
 					<groupId>org.codehaus.mojo</groupId>
 					<artifactId>versions-maven-plugin</artifactId>
-					<version>2.25.3</version>
+					<version>2.26.0</version>
 					<configuration>
 						<ruleSet>
 							<ignoreVersions>

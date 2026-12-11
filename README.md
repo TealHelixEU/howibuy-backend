@@ -97,12 +97,12 @@ mvn -pl howibuy-container/howibuy quarkus:go-offline
 
 ## Building
 
-Build with Maven as usual, `package` is enough:
+Build with Maven as usual, `package` is enough, but prefer `verify` (see below):
 
 ```shell
-mvn package
+mvn verify
 # -OR-
-mvn package -Pdocker # to build the docker images too
+mvn verify -Pdocker # to build the docker images too
 ```
 
 > **NOTE/WARNING:** As of the date of this writing, the Docker images are for development purposes only!
